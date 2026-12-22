@@ -23,7 +23,10 @@
     "SELECT engine, replaceRegexpOne(sorting_key, '^\\((.*)\\)$', '\\1') AS sorting_key, replaceRegexpOne(engine_full, ' ORDER BY .*', '') AS engine_args FROM system.tables WHERE database = 'exam' AND name = 'patient_record'",
     {
       "final": true,
-      "sql": "SELECT patient_record_id, email FROM exam.patient_record FINAL ORDER BY patient_record_id"
+      "sql": "SELECT patient_record_id, email FROM exam.patient_record FINAL ORDER BY patient_record_id",
+      "require": [
+        "FINAL"
+      ]
     }
   ],
   "6": [

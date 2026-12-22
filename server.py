@@ -458,6 +458,11 @@ def check_question(domain: str, question: str, params: dict, last_sql: dict) -> 
             if cand_sql is None:
                 return {"ok": True, "passed": False,
                         "messages": ["Run your final query for this question first, then check again."]}
+            missing = [w for w in entry.get("require", []) if not re.search(rf"\b{w}\b", code_of(cand_sql), re.I)]
+            if missing:
+                return {"ok": True, "passed": False,
+                        "messages": [f"Query result: the question asks you to use {', '.join(missing)}, "
+                                     "and your final query doesn't."]}
         else:
             ref_sql = cand_sql = entry
         try:

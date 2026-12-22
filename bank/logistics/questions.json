@@ -89,7 +89,7 @@
         ]
       },
       {
-        "p": "Return the latest email for each user, one row per user, ordered by courier_id. Run this as your final query, using the FINAL modifier."
+        "p": "Return the columns courier_id and email: the latest email for each user, one row per user, ordered by courier_id. Run this as your final query, using the FINAL modifier."
       }
     ]
   },
