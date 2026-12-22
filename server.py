@@ -374,8 +374,13 @@ def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = T
                 "so an expression differs from the question: check the function and its parameters. "
                 "Also check the AS aliases and the column order."]
     if cand_types != ref_types:
-        wrong = [n for n, c, r in zip(cand_names, cand_types, ref_types) if c != r]
-        return [f"Column {', '.join(wrong)} has the wrong data type. Check the types in your CREATE TABLE."]
+        diff = [(n, c, r) for n, c, r in zip(cand_names, cand_types, ref_types) if c != r]
+        states = [n for n, c, r in diff if c.startswith("AggregateFunction(") and not r.startswith("AggregateFunction(")]
+        if states:
+            return [f"Column {', '.join(states)} still holds aggregate states, not final values. "
+                    "Read them with the matching -Merge function (for example uniqMerge or sumMerge) and GROUP BY the key."]
+        return [f"Column {n} has type {c}; the question expects {r}. Check the function or cast that produces it."
+                for n, c, r in diff]
     if cand_names == ["name", "type"] and not cand["data"]:
         return ["The table wasn't found. Check the database and table names in the question."]
     if len(cand["data"]) != len(ref["data"]):
