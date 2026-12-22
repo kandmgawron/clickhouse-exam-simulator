@@ -31,7 +31,7 @@ Open http://localhost:8000.
 
 ## Using the terminal
 
-- Type SQL and press Enter. A line without a trailing `;` continues onto the next line, and the query runs once it ends with `;`. Several statements on one line are fine.
+- Type SQL and press Enter. Until the statement ends with `;`, Enter adds a new line inside the box, which grows to show every line and stays editable. Once it ends with `;`, Enter runs it. Several statements on one line are fine. `help` commands run without a `;`.
 - Up and Down recall earlier queries. Multi-line queries come back as one line.
 - Tab completes database, table, column and function names, and SQL keywords. One match completes in full. Several matches complete the shared part, or list the options when nothing is shared.
 - "Save & Proceed" saves the last query you ran for that question to `answers/taskN.sql` and moves on.
@@ -45,13 +45,18 @@ Help lookups are never saved as your answer.
 
 ## Datasets and retakes
 
-Each attempt uses one of the datasets in `bank/` (currently `shop`, `clinic` and `logistics`). Each one has its own tables and a bank of 19 questions. Each attempt draws 12 of them in random order, the same as the real exam, and the data is generated again on every reset.
+Each attempt uses one of the datasets in `bank/` (currently `shop`, `clinic` and `logistics`). Each one has its own tables and a bank of 19 questions. Each attempt draws 12 of them in random order, the same as the real exam. At most one of the three file-loading questions (CSV, TSV, Parquet) is drawn per attempt, so near-identical questions don't appear together. and the data is generated again on every reset.
 
 Every question is independent. It only uses the tables that the setup provides, and it never needs a database, table, view or index created by another question. A question that changes a shared table works on its own copy instead.
 
 - "Reset current exam" (bottom right) restarts the attempt you are on: the same dataset and questions in the same order, with the tables rebuilt, the clock restarted and saved answers deleted.
 - "New practice exam" starts a new attempt on a different dataset from the last one.
 - To keep one dataset, start with `EXAM_DOMAIN=clinic python3 server.py` (use `shop` or `logistics` for the others).
+
+## Submitting and scoring
+Press "Submit & Score" in the header at any time. After you save the last question, the app offers to submit for you. It warns you about questions with no saved answer.
+Each question is checked against the tables as they are when you submit, plus the final query saved in `answers/`. The result page shows your score, a pass or fail for every question, and advice for each one: what was wrong, how to improve a correct answer, and which `help` topic to read. Click a question to see its feedback beside the question text.
+After submitting you can't save more answers. "Reset current exam" or "New practice exam" clears the result and starts again.
 
 ## Practice mode
 

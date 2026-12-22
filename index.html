@@ -108,6 +108,17 @@
   .mode { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer; }
   .btn.secondary { background: transparent; color: var(--fg); border: 1px solid var(--line); }
   [hidden] { display: none !important; }
+  .score { font-size: 34px; font-weight: 700; margin: 4px 0 2px; }
+  .score small { font-size: 15px; font-weight: 400; color: var(--muted); }
+  .rlist { list-style: none; padding: 0; margin: 10px 0 16px; }
+  .rlist li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .rlist .mark { flex: 0 0 22px; font-weight: 700; }
+  .rlist .ok { color: #1a7f37; } .rlist .bad { color: var(--err); }
+  .fb { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; background: #fafbfc; }
+  .fb.ok { border-left: 4px solid #1a7f37; } .fb.bad { border-left: 4px solid var(--err); }
+  .fb h2 { font-size: 14px; margin: 0 0 6px; }
+  .fb p { margin: 0 0 8px; }
+  .linklike { color: var(--accent); cursor: pointer; text-decoration: underline; }
 
   footer {
     display: flex; align-items: center; gap: 12px; padding: 8px 16px;
@@ -132,6 +143,7 @@
   <label class="mode"><input type="checkbox" id="practice"> Practice mode</label>
   <button class="btn secondary" id="check" hidden>Check answer</button>
   <button class="btn" id="save" disabled>Save &amp; Proceed</button>
+  <button class="btn secondary" id="submit" disabled>Submit &amp; Score</button>
 </header>
 
 <main>
@@ -258,10 +270,57 @@ function renderTabs() {
   });
 }
 
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function feedback(r) {
+  const box = el("div", undefined, "fb " + (r.passed ? "ok" : "bad"));
+  box.appendChild(el("h2", !r.graded ? "Not graded automatically" : r.passed ? "Correct" : "Not correct"));
+  if (!r.saved) box.appendChild(el("p", "No answer was saved for this question."));
+  for (const m of r.messages) box.appendChild(el("p", m));
+  if (r.tip) box.appendChild(el("p", (r.passed ? "To improve or remember: " : "Review: ") + r.tip));
+  if (r.topic) box.appendChild(el("p", `In the terminal, type: help ${r.topic}`));
+  return box;
+}
+let showSummary = false;
+function renderSummary() {
+  const r = state.result, panel = $("#question");
+  panel.innerHTML = "";
+  panel.appendChild(el("h1", "Your result"));
+  const score = el("div", `${r.score} / ${r.total}`, "score");
+  score.appendChild(el("small", `  (${Math.round(100 * r.score / Math.max(1, r.total))}%)` + (r.minutes != null ? `, ${r.minutes} min used` : "")));
+  panel.appendChild(score);
+  const list = el("ul", undefined, "rlist");
+  for (const q of r.results) {
+    const li = el("li");
+    li.appendChild(el("span", q.passed ? "✓" : "✗", "mark " + (q.passed ? "ok" : "bad")));
+    li.appendChild(el("span", `${q.number}. ${q.title}`));
+    li.onclick = () => { showSummary = false; select(q.number - 1); };
+    list.appendChild(li);
+  }
+  panel.appendChild(list);
+  if (r.study.length) {
+    panel.appendChild(el("h2", "What to review"));
+    panel.appendChild(el("p", "Type these in the terminal to read the syntax: " + r.study.map((t) => "help " + t).join(", ")));
+  } else {
+    panel.appendChild(el("p", "Every question was answered correctly. Click a question for notes on improving it."));
+  }
+  panel.appendChild(el("p", "Click a question above, or a tab on the left, to see its feedback. Use Reset current exam to try again."));
+}
 function renderQuestion() {
+  if (state.result && showSummary) return renderSummary();
   const q = state.questions[current];
   const panel = $("#question");
   panel.innerHTML = "";
+  if (state.result) {
+    const back = el("p", "← Back to your result", "linklike");
+    back.onclick = () => { showSummary = true; renderQuestion(); };
+    panel.appendChild(back);
+    panel.appendChild(feedback(state.result.results[current]));
+  }
   const h = document.createElement("h1");
   h.textContent = q.title;
   panel.appendChild(h);
@@ -289,6 +348,7 @@ async function select(index) {
   const res = await api("/api/select", { index });
   if (!res.ok) return setStatus(res.error || "Could not switch question.", "error");
   logs[current] = logEl.innerHTML;
+  showSummary = false;
   current = res.current;
   renderTabs();
   renderQuestion();
@@ -304,7 +364,7 @@ async function select(index) {
 function startTimer() {
   const timer = $("#timer");
   const tick = () => {
-    if (!state.ends_at) return;
+    if (!state.ends_at || state.result) return;
     const ms = state.ends_at - Date.now();
     if (ms <= 0) {
       timer.textContent = "Time is up";
@@ -324,28 +384,24 @@ function startTimer() {
   setInterval(tick, 1000);
 }
 
+const HELP_LINE = /^\s*(help|\\h|\\\?|\?)(\s|;|$)/i;
+// Enter runs the statement once it ends with ";" (or is a help command). Until then Enter adds a new
+// line inside the box, which grows to show every line and keeps the whole statement editable.
+function readyToRun(text) {
+  return !text.trim() || /;\s*$/.test(text.trim()) || HELP_LINE.test(text);
+}
 async function submitLine() {
   const text = input.value;
   input.value = "";
   autoGrow();
-  if (!buffer.length && !text.trim()) {
+  if (!text.trim()) {
     line(promptEl.textContent.trimEnd());
     return;
   }
-  const continuing = buffer.length > 0;
-  line((continuing ? "    :-] " : "taskserver :) ") + text);
-  buffer.push(text);
-  const isHelp = !continuing && /^\s*(help|\\h|\\\?|\?)(\s|;|$)/i.test(text);
-  if (!isHelp && !/;\s*$/.test(buffer.join("\n").trim())) {
-    promptEl.textContent = "    :-] ";
-    return;
-  }
-  const sql = buffer.join("\n");
-  buffer = [];
-  promptEl.textContent = "taskserver :) ";
+  text.split("\n").forEach((part, i) => line((i ? "    :-] " : "taskserver :) ") + part));
+  const sql = text;
   history.push(sql);
   histIdx = history.length;
-
   input.disabled = true;
   const res = await api("/api/query", { question: String(current + 1), sql });
   input.disabled = false;
@@ -376,8 +432,10 @@ input.addEventListener("keydown", (e) => {
     autoGrow();
     if (r.list.length) line(r.list.slice(0, 40).join("   "), "meta");
   } else if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    submitLine();
+    if (readyToRun(input.value)) {
+      e.preventDefault();
+      submitLine();
+    }  // otherwise the browser inserts a newline and the "input" event grows the box
   } else if (e.key === "ArrowUp" && history.length && singleLine) {
     e.preventDefault();
     histIdx = Math.max(0, histIdx - 1);
@@ -408,7 +466,7 @@ $("#check").onclick = async () => {
   if (res.passed) {
     line("Correct. Your tables and result match the expected output.", "sys");
     const saved = await api("/api/save", { question: qnum });
-    if (saved.ok) setStatus(`Correct. Saved ${saved.file}.`, "ok");
+    if (saved.ok) { state.saved[qnum] = saved.at; setStatus(`Correct. Saved ${saved.file}.`, "ok"); }
     else setStatus("Correct, but there is no query to save yet. Run the final query for this question.", "error");
     return;
   }
@@ -420,13 +478,35 @@ $("#check").onclick = async () => {
 $("#save").onclick = async () => {
   const res = await api("/api/save", { question: String(current + 1) });
   if (!res.ok) return setStatus(res.error, "error");
+  state.saved[String(current + 1)] = res.at;
   if (current < state.questions.length - 1) {
     setStatus(`Saved ${res.file} at ${res.at}. Moving to the next question.`, "ok");
     await select(current + 1);
   } else {
     setStatus(`Saved ${res.file} at ${res.at}. That was the last question.`, "ok");
+    if (window.confirm("That was the last question. Submit the exam and see your score?")) await submitExam(true);
   }
 };
+async function submitExam(confirmed) {
+  const unsaved = state.questions.length - Object.keys(state.saved).length;
+  if (!confirmed && !window.confirm((unsaved > 0 ? `${unsaved} question(s) have no saved answer. ` : "") +
+      "Submit the exam and see your score? You can't save more answers afterwards.")) return;
+  setStatus("Scoring...", "ok");
+  const res = await api("/api/grade", {});
+  if (!res.ok) return setStatus(res.error, "error");
+  state.result = res.result;
+  showSummary = true;
+  lockAfterSubmit();
+  renderQuestion();
+  setStatus(`Submitted. Score ${res.result.score} / ${res.result.total}.`, "ok");
+}
+function lockAfterSubmit() {
+  $("#save").disabled = true;
+  $("#submit").hidden = true;
+  $("#check").hidden = true;
+  $("#timer").textContent = "Submitted";
+}
+$("#submit").onclick = () => submitExam(false);
 
 $("#menu").onclick = () => {
   const hidden = document.querySelector("main").classList.toggle("focus");
@@ -469,8 +549,10 @@ async function boot() {
   startTimer();
   input.disabled = false;
   $("#save").disabled = false;
+  $("#submit").disabled = false;
   $("#practice").checked = !!state.practice;
   $("#check").hidden = !state.practice;
+  if (state.result) { showSummary = true; lockAfterSubmit(); renderQuestion(); }
   input.focus();
   const savedNames = Object.keys(state.saved);
   if (savedNames.length) setStatus(`Saved so far: ${savedNames.map((k) => "task" + k + ".sql").join(", ")}`, "ok");

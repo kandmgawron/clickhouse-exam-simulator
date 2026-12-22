@@ -27,6 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import help_topics  # noqa: E402
+import grading  # noqa: E402
 BANK = HERE / "bank"
 DOMAINS = sorted(p.name for p in BANK.iterdir() if (p / "questions.json").exists())
 
@@ -54,12 +55,23 @@ def bank_questions(domain: str, params: dict) -> list:
     return json.loads(subst((BANK / domain / "questions.json").read_text(), params))
 
 
+# Questions that test the same skill with only the file format changed. An exam draws at most one of each group.
+SIMILAR_GROUPS = [{17, 18, 19}]
 def pick_order(domain: str) -> list:
     """Choose which bank questions appear in this exam, and in what order."""
     ids = [q["id"] for q in bank_questions(domain, {})]
-    return random.sample(ids, min(EXAM_QUESTIONS, len(ids)))
-
-
+    random.shuffle(ids)
+    chosen, used = [], set()
+    for qid in ids:
+        group = next((i for i, g in enumerate(SIMILAR_GROUPS) if qid in g), None)
+        if group is not None and group in used:
+            continue
+        if group is not None:
+            used.add(group)
+        chosen.append(qid)
+        if len(chosen) == EXAM_QUESTIONS:
+            break
+    return chosen
 def exam_questions(state: dict) -> list:
     """The questions for this attempt, numbered 1..N in the chosen order.
     Each keeps 'src', the bank question it came from, which the checks use."""
@@ -493,6 +505,31 @@ def ends_at_ms(state: dict) -> int | None:
     return int((started + dt.timedelta(minutes=EXAM_MINUTES)).timestamp() * 1000)
 
 
+def grade_exam(state: dict) -> dict:
+    """Score every question: the tables as they are now, plus the saved final query for each question."""
+    results = []
+    for q in exam_questions(state):
+        number, src = str(q["id"]), str(q["src"])
+        path = ANSWERS / question_file(q)
+        saved_sql = path.read_text() if path.exists() else ""
+        try:
+            check = check_question(state["domain"], src, state["params"], {src: saved_sql})
+        except ChError as e:
+            check = {"passed": False, "messages": [f"The check failed to run: {e}"]}
+        tip = grading.TIPS.get(int(src), {})
+        results.append({
+            "number": q["id"], "title": grading.title_of(q), "saved": number in state["saved"],
+            "passed": check["passed"] is True, "graded": check["passed"] is not None,
+            "messages": [] if check["passed"] else check["messages"],
+            "topic": tip.get("topic"), "tip": tip.get("tip", ""),
+        })
+    graded = [r for r in results if r["graded"]]
+    score = sum(r["passed"] for r in graded)
+    started = dt.datetime.fromisoformat(state["started"]) if state.get("started") else None
+    minutes = round((dt.datetime.now() - started).total_seconds() / 60) if started else None
+    return {"score": score, "total": len(graded), "minutes": minutes, "results": results,
+            "study": grading.study_list(results),
+            "submitted_at": dt.datetime.now().strftime("%H:%M:%S")}
 def question_file(q: dict) -> str:
     return q.get("file") or f"task{q['id']}.sql"
 
@@ -554,7 +591,7 @@ class Handler(BaseHTTPRequestHandler):
                 "ok": True, "questions": [{k: v for k, v in q.items() if k != "src"} for q in exam_questions(state)], "current": state["current"],
                 "practice": state.get("practice", False),
                 "ends_at": ends_at_ms(state), "minutes": EXAM_MINUTES,
-                "saved": state["saved"], "last_sql": state["last_sql"],
+                "saved": state["saved"], "last_sql": state["last_sql"], "result": state.get("result"),
             })
         self._json(404, {"ok": False, "error": "not found"})
 
@@ -599,6 +636,8 @@ class Handler(BaseHTTPRequestHandler):
                 save_state(state)
                 return self._json(200, {"ok": True, "current": state["current"]})
             if self.path == "/api/save":
+                if state.get("result"):
+                    return self._json(409, {"ok": False, "error": "The exam has been submitted. Use Reset current exam to try again."})
                 question = str(body.get("question"))
                 sql = state["last_sql"].get(question, "")
                 q = next((x for x in exam_questions(state) if str(x["id"]) == question), None)
@@ -612,6 +651,13 @@ class Handler(BaseHTTPRequestHandler):
                 state["saved"][question] = dt.datetime.now().strftime("%H:%M:%S")
                 save_state(state)
                 return self._json(200, {"ok": True, "file": str(path.relative_to(HERE)), "at": state["saved"][question]})
+            if self.path == "/api/grade":
+                try:
+                    state["result"] = grade_exam(state)
+                except ConnError:
+                    return self._json(503, {"ok": False, "error": "ClickHouse is not reachable on localhost:8123."})
+                save_state(state)
+                return self._json(200, {"ok": True, "result": state["result"]})
             if self.path == "/api/restart":
                 # Same dataset, parameters and question order: rebuild the tables, restart the clock, clear answers.
                 try:
@@ -621,7 +667,7 @@ class Handler(BaseHTTPRequestHandler):
                 except ChError as e:
                     return self._json(500, {"ok": False, "error": str(e)})
                 clear_answers()
-                state.update({"started": None, "current": 0, "last_sql": {}, "saved": {}})
+                state.update({"started": None, "current": 0, "last_sql": {}, "saved": {}, "result": None})
                 save_state(state)
                 return self._json(200, {"ok": True})
             if self.path == "/api/reset":
