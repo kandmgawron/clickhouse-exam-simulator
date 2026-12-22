@@ -389,7 +389,9 @@ def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = T
         ref_cols = {row[0]: row[1] for row in ref["data"]}
         missing = [n for n in ref_cols if n not in cand_cols]
         extra = [n for n in cand_cols if n not in ref_cols]
-        wrong = [n for n in ref_cols if n in cand_cols and cand_cols[n] != ref_cols[n]]
+        # LowCardinality(T) holds the same values as T, so it is accepted where the question says T.
+        same_type = lambda c, r: c == r or c == f"LowCardinality({r})"
+        wrong = [n for n in ref_cols if n in cand_cols and not same_type(cand_cols[n], ref_cols[n])]
         advice = []
         if missing:
             advice.append(f"Missing column(s): {', '.join(missing)}.")
