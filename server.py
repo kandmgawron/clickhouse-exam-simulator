@@ -344,7 +344,18 @@ def compare_results(cand: dict, ref: dict, ref_sql: str) -> list[str]:
     if len(cand_names) != len(ref_names):
         return [f"Your result has {len(cand_names)} columns; the question asks for {len(ref_names)}."]
     if cand_names != ref_names:
-        return ["Column names don't match what the question asks for. Check the AS aliases and the column order."]
+        # Without aliases a column is named after its expression, so a different name can mean
+        # a different expression (for example another quantile level), not just a wrong alias.
+        wrong = [n for n, r in zip(cand_names, ref_names) if n != r]
+        key = lambda row: json.dumps([normalise(v) for v in row], sort_keys=True, default=str)
+        same_values = sorted(map(key, cand["data"])) == sorted(map(key, ref["data"]))
+        if same_values:
+            return [f"The values are right, but the column names ({', '.join(wrong)}) are not what the question asks for. "
+                    "Check the AS aliases and the column order."]
+        return [f"Column names don't match what the question asks for (check {', '.join(wrong)}). "
+                "If you didn't use an alias, a column is named after its expression, "
+                "so an expression differs from the question: check the function and its parameters. "
+                "Also check the AS aliases and the column order."]
     if cand_types != ref_types:
         wrong = [n for n, c, r in zip(cand_names, cand_types, ref_types) if c != r]
         return [f"Column {', '.join(wrong)} has the wrong data type. Check the types in your CREATE TABLE."]
@@ -352,6 +363,12 @@ def compare_results(cand: dict, ref: dict, ref_sql: str) -> list[str]:
         return ["The table wasn't found. Check the database and table names in the question."]
     if len(cand["data"]) != len(ref["data"]):
         return [f"Your query returns {len(cand['data'])} rows; the question asks for {len(ref['data'])}."]
+    if cand_names == ["engine", "sorting_key", "engine_args"] and ref["data"]:
+        # Engine check: one row of (engine, ORDER BY key, engine with its parameters).
+        labels = {"engine": "the table engine", "sorting_key": "the ORDER BY key",
+                  "engine_args": "the engine parameters (for example the version or sign column)"}
+        wrong = [labels[n] for n, c, r in zip(cand_names, cand["data"][0], ref["data"][0]) if c != r]
+        return [f"Check {', '.join(wrong)}."] if wrong else []
     if cand_names == ["name", "type"]:
         # Schema check: each row is (column name, data type).
         cand_cols = {row[0]: row[1] for row in cand["data"]}

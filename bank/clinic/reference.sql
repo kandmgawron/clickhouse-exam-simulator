@@ -24,7 +24,7 @@ SELECT country, count() AS visits FROM exam.visit_work GROUP BY country ORDER BY
 SELECT visit_id, treatment FROM exam.visits WHERE status = 'attended' AND cost > {min_amount} ORDER BY cost DESC LIMIT {top_n};
 SELECT countIf(positionCaseInsensitive(treatment, '{needle}') > 0) AS la_products FROM exam.visits;
 SELECT toStartOfInterval(toDateTime(visit_date), INTERVAL 1 WEEK) AS week, count() FROM exam.visits GROUP BY week ORDER BY week LIMIT 3;
-SELECT quantile({quantile})(cost) AS p90, uniqExact(patient_id) AS patients, min(cost), max(cost), round(avg(cost), 2) FROM exam.visits;
+SELECT quantile({quantile})(cost), uniqExact(patient_id), min(cost), max(cost), round(avg(cost), 2) FROM exam.visits;
 CREATE TABLE exam.big_visit (visit_id UInt64, cost Float64) ENGINE = MergeTree ORDER BY visit_id;
 CREATE MATERIALIZED VIEW exam.big_visit_mv TO exam.big_visit AS SELECT visit_id, cost FROM exam.visits WHERE cost > {big_amount};
 INSERT INTO exam.big_visit SELECT visit_id, cost FROM exam.visits WHERE cost > {big_amount};

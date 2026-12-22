@@ -20,7 +20,7 @@
   ],
   "5": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'users' ORDER BY position",
-    "SELECT engine_full FROM system.tables WHERE database = 'exam' AND name = 'users'",
+    "SELECT engine, replaceRegexpOne(sorting_key, '^\\((.*)\\)$', '\\1') AS sorting_key, replaceRegexpOne(engine_full, ' ORDER BY .*', '') AS engine_args FROM system.tables WHERE database = 'exam' AND name = 'users'",
     {
       "final": true,
       "sql": "SELECT user_id, email FROM exam.users FINAL ORDER BY user_id"
@@ -28,7 +28,7 @@
   ],
   "6": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'balances' ORDER BY position",
-    "SELECT engine_full FROM system.tables WHERE database = 'exam' AND name = 'balances'",
+    "SELECT engine, replaceRegexpOne(sorting_key, '^\\((.*)\\)$', '\\1') AS sorting_key, replaceRegexpOne(engine_full, ' ORDER BY .*', '') AS engine_args FROM system.tables WHERE database = 'exam' AND name = 'balances'",
     {
       "final": true,
       "sql": "SELECT account_id, sum(balance * sign) AS balance FROM exam.balances GROUP BY account_id ORDER BY account_id"
@@ -56,7 +56,7 @@
   "10": [
     {
       "final": true,
-      "sql": "SELECT quantile({quantile})(amount) AS p90, uniqExact(customer_id) AS customers, min(amount), max(amount), round(avg(amount), 2) FROM exam.orders"
+      "sql": "SELECT quantile({quantile})(amount), uniqExact(customer_id), min(amount), max(amount), round(avg(amount), 2) FROM exam.orders"
     }
   ],
   "11": [

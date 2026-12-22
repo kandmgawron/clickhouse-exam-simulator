@@ -24,7 +24,7 @@ SELECT country, count() AS orders FROM exam.orders_work GROUP BY country ORDER B
 SELECT order_id, product FROM exam.orders WHERE status = 'paid' AND amount > {min_amount} ORDER BY amount DESC LIMIT {top_n};
 SELECT countIf(positionCaseInsensitive(product, '{needle}') > 0) AS la_products FROM exam.orders;
 SELECT toStartOfInterval(toDateTime(order_date), INTERVAL 1 WEEK) AS week, count() FROM exam.orders GROUP BY week ORDER BY week LIMIT 3;
-SELECT quantile({quantile})(amount) AS p90, uniqExact(customer_id) AS customers, min(amount), max(amount), round(avg(amount), 2) FROM exam.orders;
+SELECT quantile({quantile})(amount), uniqExact(customer_id), min(amount), max(amount), round(avg(amount), 2) FROM exam.orders;
 CREATE TABLE exam.big_orders (order_id UInt64, amount Float64) ENGINE = MergeTree ORDER BY order_id;
 CREATE MATERIALIZED VIEW exam.big_orders_mv TO exam.big_orders AS SELECT order_id, amount FROM exam.orders WHERE amount > {big_amount};
 INSERT INTO exam.big_orders SELECT order_id, amount FROM exam.orders WHERE amount > {big_amount};

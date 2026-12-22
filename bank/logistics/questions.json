@@ -191,7 +191,7 @@
       {
         "ol": [
           "Create a table exam.big_delivery with delivery_id (UInt64) and fee (Float64), using MergeTree ordered by delivery_id",
-          "Create a materialized view named exam.big_delivery_mv that writes to exam.big_delivery. It keeps deliveries with fee above {big_amount}",
+          "Create a materialized view named exam.big_delivery_mv that reads from exam.deliveries and writes to exam.big_delivery. It keeps deliveries with fee above {big_amount}",
           "Fill the table with the existing rows, using the same filter"
         ]
       },
@@ -210,7 +210,7 @@
       {
         "ol": [
           "Create a table exam.service_stats with service (String), depots (AggregateFunction(uniq, UInt32)) and revenue (AggregateFunction(sum, Float64)), using AggregatingMergeTree ordered by service",
-          "Create a materialized view named exam.service_stats_mv that writes to exam.service_stats and stores uniqState of depot_id and sumState of fee per service",
+          "Create a materialized view named exam.service_stats_mv that reads from exam.deliveries, writes to exam.service_stats and stores uniqState of depot_id and sumState of fee per service",
           "Fill the table with the existing data, using the same logic"
         ]
       },
@@ -287,7 +287,7 @@
       {
         "ol": [
           "Create a table exam.daily_revenue with day (Date), country (String) and revenue (Float64), using SummingMergeTree ordered by day and country",
-          "Create a materialized view named exam.daily_revenue_mv that writes to exam.daily_revenue. It sums fee per delivery_date and country, excluding failed deliveries",
+          "Create a materialized view named exam.daily_revenue_mv that reads from exam.deliveries and writes to exam.daily_revenue. It sums fee per delivery_date and country, excluding failed deliveries",
           "Fill the table with the existing data, using the same logic as the view"
         ]
       },

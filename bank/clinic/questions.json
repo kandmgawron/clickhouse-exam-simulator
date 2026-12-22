@@ -191,7 +191,7 @@
       {
         "ol": [
           "Create a table exam.big_visit with visit_id (UInt64) and cost (Float64), using MergeTree ordered by visit_id",
-          "Create a materialized view named exam.big_visit_mv that writes to exam.big_visit. It keeps visits with cost above {big_amount}",
+          "Create a materialized view named exam.big_visit_mv that reads from exam.visits and writes to exam.big_visit. It keeps visits with cost above {big_amount}",
           "Fill the table with the existing rows, using the same filter"
         ]
       },
@@ -210,7 +210,7 @@
       {
         "ol": [
           "Create a table exam.treatment_stats with treatment (String), patients (AggregateFunction(uniq, UInt32)) and revenue (AggregateFunction(sum, Float64)), using AggregatingMergeTree ordered by treatment",
-          "Create a materialized view named exam.treatment_stats_mv that writes to exam.treatment_stats and stores uniqState of patient_id and sumState of cost per treatment",
+          "Create a materialized view named exam.treatment_stats_mv that reads from exam.visits, writes to exam.treatment_stats and stores uniqState of patient_id and sumState of cost per treatment",
           "Fill the table with the existing data, using the same logic"
         ]
       },
@@ -287,7 +287,7 @@
       {
         "ol": [
           "Create a table exam.daily_revenue with day (Date), country (String) and revenue (Float64), using SummingMergeTree ordered by day and country",
-          "Create a materialized view named exam.daily_revenue_mv that writes to exam.daily_revenue. It sums cost per visit_date and country, excluding no_show visits",
+          "Create a materialized view named exam.daily_revenue_mv that reads from exam.visits and writes to exam.daily_revenue. It sums cost per visit_date and country, excluding no_show visits",
           "Fill the table with the existing data, using the same logic as the view"
         ]
       },

@@ -20,7 +20,7 @@
   ],
   "5": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'patient_record' ORDER BY position",
-    "SELECT engine_full FROM system.tables WHERE database = 'exam' AND name = 'patient_record'",
+    "SELECT engine, replaceRegexpOne(sorting_key, '^\\((.*)\\)$', '\\1') AS sorting_key, replaceRegexpOne(engine_full, ' ORDER BY .*', '') AS engine_args FROM system.tables WHERE database = 'exam' AND name = 'patient_record'",
     {
       "final": true,
       "sql": "SELECT patient_record_id, email FROM exam.patient_record FINAL ORDER BY patient_record_id"
@@ -28,7 +28,7 @@
   ],
   "6": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'balances' ORDER BY position",
-    "SELECT engine_full FROM system.tables WHERE database = 'exam' AND name = 'balances'",
+    "SELECT engine, replaceRegexpOne(sorting_key, '^\\((.*)\\)$', '\\1') AS sorting_key, replaceRegexpOne(engine_full, ' ORDER BY .*', '') AS engine_args FROM system.tables WHERE database = 'exam' AND name = 'balances'",
     {
       "final": true,
       "sql": "SELECT account_id, sum(balance * sign) AS balance FROM exam.balances GROUP BY account_id ORDER BY account_id"
@@ -56,7 +56,7 @@
   "10": [
     {
       "final": true,
-      "sql": "SELECT quantile({quantile})(cost) AS p90, uniqExact(patient_id) AS patients, min(cost), max(cost), round(avg(cost), 2) FROM exam.visits"
+      "sql": "SELECT quantile({quantile})(cost), uniqExact(patient_id), min(cost), max(cost), round(avg(cost), 2) FROM exam.visits"
     }
   ],
   "11": [

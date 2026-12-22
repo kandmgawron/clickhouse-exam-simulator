@@ -24,7 +24,7 @@ SELECT country, count() AS deliveries FROM exam.delivery_work GROUP BY country O
 SELECT delivery_id, service FROM exam.deliveries WHERE status = 'delivered' AND fee > {min_amount} ORDER BY fee DESC LIMIT {top_n};
 SELECT countIf(positionCaseInsensitive(service, '{needle}') > 0) AS la_products FROM exam.deliveries;
 SELECT toStartOfInterval(toDateTime(delivery_date), INTERVAL 1 WEEK) AS week, count() FROM exam.deliveries GROUP BY week ORDER BY week LIMIT 3;
-SELECT quantile({quantile})(fee) AS p90, uniqExact(depot_id) AS depots, min(fee), max(fee), round(avg(fee), 2) FROM exam.deliveries;
+SELECT quantile({quantile})(fee), uniqExact(depot_id), min(fee), max(fee), round(avg(fee), 2) FROM exam.deliveries;
 CREATE TABLE exam.big_delivery (delivery_id UInt64, fee Float64) ENGINE = MergeTree ORDER BY delivery_id;
 CREATE MATERIALIZED VIEW exam.big_delivery_mv TO exam.big_delivery AS SELECT delivery_id, fee FROM exam.deliveries WHERE fee > {big_amount};
 INSERT INTO exam.big_delivery SELECT delivery_id, fee FROM exam.deliveries WHERE fee > {big_amount};
