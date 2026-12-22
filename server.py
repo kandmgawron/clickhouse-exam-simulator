@@ -335,12 +335,14 @@ def normalise(value):
     return round(value, 4) if isinstance(value, float) else value
 
 
-def compare_results(cand: dict, ref: dict, ref_sql: str) -> list[str]:
+def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = True) -> list[str]:
     """Return advice for the candidate's result. An empty list means the result matches."""
     cand_names = [c["name"] for c in cand["meta"]]
     ref_names = [c["name"] for c in ref["meta"]]
     cand_types = [c["type"] for c in cand["meta"]]
     ref_types = [c["type"] for c in ref["meta"]]
+    if len(cand_names) == len(ref_names) and not compare_names:
+        cand_names = ref_names  # the question doesn't name these columns, so only values and types count
     if len(cand_names) != len(ref_names):
         return [f"Your result has {len(cand_names)} columns; the question asks for {len(ref_names)}."]
     if cand_names != ref_names:
@@ -451,7 +453,7 @@ def check_question(domain: str, question: str, params: dict, last_sql: dict) -> 
         except ChError as e:
             return {"ok": True, "passed": False, "messages": [f"Your query failed: {e}"]}
         ref = run_json(to_ref(ref_sql))
-        advice = compare_results(cand, ref, ref_sql)
+        advice = compare_results(cand, ref, ref_sql, entry.get("names", True) if isinstance(entry, dict) else True)
         if advice:
             label = check_label(ref_sql)
             return {"ok": True, "passed": False,

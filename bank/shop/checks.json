@@ -37,7 +37,8 @@
   "7": [
     {
       "final": true,
-      "sql": "SELECT country, count() AS orders FROM exam.orders_work GROUP BY country ORDER BY country"
+      "sql": "SELECT country, count() AS orders FROM exam.orders_work GROUP BY country ORDER BY country",
+      "names": false
     }
   ],
   "8": [
@@ -50,13 +51,15 @@
     "SELECT countIf(positionCaseInsensitive(product, '{needle}') > 0) AS la_products FROM exam.orders",
     {
       "final": true,
-      "sql": "SELECT toStartOfInterval(toDateTime(order_date), INTERVAL 1 WEEK) AS week, count() FROM exam.orders GROUP BY week ORDER BY week LIMIT 3"
+      "sql": "SELECT toStartOfInterval(toDateTime(order_date), INTERVAL 1 WEEK) AS week, count() FROM exam.orders GROUP BY week ORDER BY week LIMIT 3",
+      "names": false
     }
   ],
   "10": [
     {
       "final": true,
-      "sql": "SELECT quantile({quantile})(amount), uniqExact(customer_id), min(amount), max(amount), round(avg(amount), 2) FROM exam.orders"
+      "sql": "SELECT quantile({quantile})(amount), uniqExact(customer_id), min(amount), max(amount), round(avg(amount), 2) FROM exam.orders",
+      "names": false
     }
   ],
   "11": [
@@ -74,7 +77,8 @@
     "SELECT name FROM system.projections WHERE database = 'exam' AND table = 'orders_by_customer' ORDER BY name",
     {
       "final": true,
-      "sql": "SELECT count() FROM exam.orders_by_customer WHERE customer_id = {cust_id}"
+      "sql": "SELECT count() FROM exam.orders_by_customer WHERE customer_id = {cust_id}",
+      "names": false
     }
   ],
   "14": [
@@ -90,7 +94,8 @@
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'daily_revenue' ORDER BY position",
     {
       "final": true,
-      "sql": "SELECT round(sum(revenue), 2) AS total FROM exam.daily_revenue"
+      "sql": "SELECT round(sum(revenue), 2) AS total FROM exam.daily_revenue",
+      "names": false
     }
   ],
   "17": [

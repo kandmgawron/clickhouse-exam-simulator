@@ -16,7 +16,7 @@
         ]
       },
       {
-        "p": "Run SHOW CREATE TABLE shop_exam.{sensor_table}; as your final query."
+        "p": "As your final query, display the full CREATE statement of the table you created."
       }
     ]
   },
@@ -34,7 +34,7 @@
         ]
       },
       {
-        "p": "Run this query as your final query: SELECT order_id, dictGet('exam.customer_dict', 'name', customer_id) AS name FROM exam.orders ORDER BY order_id LIMIT 3;"
+        "p": "As your final query, return order_id and the customer name (as a column called name) for the first 3 rows of exam.orders, ordered by order_id, reading the name from the dictionary."
       }
     ]
   },
@@ -52,7 +52,7 @@
         ]
       },
       {
-        "p": "Run SELECT count() FROM exam.orders_archive; as your final query."
+        "p": "As your final query, count the rows in exam.orders_archive."
       }
     ]
   },
@@ -71,7 +71,7 @@
         ]
       },
       {
-        "p": "Run SELECT count() FROM exam.orders_clean; as your final query."
+        "p": "As your final query, count the rows in exam.orders_clean."
       }
     ]
   },
@@ -108,7 +108,7 @@
         ]
       },
       {
-        "p": "Run this query as your final query: SELECT account_id, sum(balance * sign) AS balance FROM exam.balances GROUP BY account_id ORDER BY account_id;"
+        "p": "As your final query, return the current balance of each account: account_id and the balance (as a column called balance), ordered by account_id."
       }
     ]
   },
@@ -127,7 +127,7 @@
         ]
       },
       {
-        "p": "Run SELECT country, count() AS orders FROM exam.orders_work GROUP BY country ORDER BY country; as your final query."
+        "p": "As your final query, show the number of orders per country in exam.orders_work, ordered by country."
       }
     ]
   },
@@ -196,7 +196,7 @@
         ]
       },
       {
-        "p": "Run SELECT count() FROM exam.big_orders; as your final query."
+        "p": "As your final query, count the rows in exam.big_orders."
       }
     ]
   },
@@ -215,7 +215,7 @@
         ]
       },
       {
-        "p": "Run this query as your final query. It must return the final values, so use the -Merge functions: SELECT product, uniqMerge(customers) AS customers, round(sumMerge(revenue), 2) AS revenue FROM exam.product_stats GROUP BY product ORDER BY product;"
+        "p": "As your final query, read the final values from the aggregate states. For each product, return product, the number of distinct customers (as a column called customers) and the total revenue rounded to 2 decimal places (as a column called revenue), ordered by product."
       }
     ]
   },
@@ -234,7 +234,7 @@
         ]
       },
       {
-        "p": "Run SELECT count() FROM exam.orders_by_customer WHERE customer_id = {cust_id}; as your final query."
+        "p": "As your final query, count the rows in exam.orders_by_customer where customer_id = {cust_id}."
       }
     ]
   },
@@ -254,7 +254,7 @@
         ]
       },
       {
-        "p": "Run EXPLAIN indexes = 1 SELECT count() FROM exam.orders_indexed WHERE amount > {idx_amount}; as your final query. The output should show the minmax index being applied."
+        "p": "As your final query, show the query plan with index usage for counting the rows in exam.orders_indexed where amount > {idx_amount}. The output should show the minmax index being applied."
       }
     ]
   },
@@ -273,7 +273,7 @@
         ]
       },
       {
-        "p": "Run this query as your final query. Hint: ClickHouse has a clause for taking the top N rows within each group."
+        "p": "Run this query as your final query."
       }
     ]
   },
@@ -292,7 +292,7 @@
         ]
       },
       {
-        "p": "Run SELECT round(sum(revenue), 2) AS total FROM exam.daily_revenue; as your final query. It should equal the total of non-cancelled orders in exam.orders."
+        "p": "As your final query, show the total revenue in exam.daily_revenue, rounded to 2 decimal places. It should equal the total of non-cancelled orders in exam.orders."
       }
     ]
   },
@@ -306,11 +306,11 @@
       {
         "ol": [
           "Create a table named exam.orders_import_csv with the same columns as exam.orders",
-          "Insert orders_part1.csv into exam.orders_import_csv with INSERT INTO exam.orders_import_csv FROM INFILE 'orders_part1.csv' FORMAT CSVWithNames;"
+          "Load orders_part1.csv into exam.orders_import_csv"
         ]
       },
       {
-        "p": "Run SELECT count() FROM exam.orders_import_csv; as your final query. It should equal the number of data rows in orders_part1.csv."
+        "p": "As your final query, count the rows in exam.orders_import_csv. It should equal the number of data rows in orders_part1.csv."
       }
     ]
   },
@@ -324,11 +324,11 @@
       {
         "ol": [
           "Create a table named exam.orders_import_tsv with the same columns as exam.orders",
-          "Insert orders_part2.tsv into exam.orders_import_tsv with INSERT INTO exam.orders_import_tsv FROM INFILE 'orders_part2.tsv' FORMAT TabSeparatedWithNames;"
+          "Load orders_part2.tsv into exam.orders_import_tsv"
         ]
       },
       {
-        "p": "Run SELECT count() FROM exam.orders_import_tsv; as your final query. It should equal the number of data rows in orders_part2.tsv."
+        "p": "As your final query, count the rows in exam.orders_import_tsv. It should equal the number of data rows in orders_part2.tsv."
       }
     ]
   },
@@ -342,11 +342,11 @@
       {
         "ol": [
           "Create a table named exam.orders_import_parquet with the same columns as exam.orders",
-          "Insert orders_part3.parquet into exam.orders_import_parquet with INSERT INTO exam.orders_import_parquet FROM INFILE 'orders_part3.parquet' FORMAT Parquet;"
+          "Load orders_part3.parquet into exam.orders_import_parquet"
         ]
       },
       {
-        "p": "Run SELECT count() FROM exam.orders_import_parquet; as your final query. It should equal the number of data rows in orders_part3.parquet."
+        "p": "As your final query, count the rows in exam.orders_import_parquet. It should equal the number of data rows in orders_part3.parquet."
       }
     ]
   }
