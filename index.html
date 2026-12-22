@@ -229,8 +229,12 @@ async function api(path, body) {
   const opts = body === undefined
     ? {}
     : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  const res = await fetch(path, opts);
-  return res.json();
+  try {
+    const res = await fetch(path, opts);
+    return await res.json();
+  } catch (e) {
+    return { ok: false, error: "The server did not answer: " + e.message };
+  }
 }
 
 function setStatus(text, kind) {

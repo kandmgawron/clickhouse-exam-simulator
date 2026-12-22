@@ -166,7 +166,7 @@ class HttpCH:
         req = urllib.request.Request(CH_URL.rstrip("/") + "/", data=body.encode("utf-8"), method="POST")
         try:
             with urllib.request.urlopen(req, timeout=300) as resp:
-                return resp.read().decode("utf-8")
+                return resp.read().decode("utf-8", "replace")  # aggregate states are binary
         except urllib.error.HTTPError as e:
             message = e.read().decode("utf-8", "replace").strip()
             raise ChError(message.splitlines()[0] if message else f"HTTP {e.code}")
@@ -282,7 +282,10 @@ def execute(sql: str, domain: str | None = None) -> dict:
         if returns_rows(statement):
             text = backend().run(statement, "PrettyCompact")
             # The JSON form reports the exact row count; the table form doesn't reliably.
-            rows = json.loads(backend().run(statement, "JSONCompact")).get("rows", 0)
+            try:
+                rows = json.loads(backend().run(statement, "JSONCompact")).get("rows", 0)
+            except json.JSONDecodeError:
+                rows = max(0, len([ln for ln in text.splitlines() if re.match(r"\s*\d+\. ", ln)]))
             elapsed = time.perf_counter() - started
             outputs.append({"text": text.rstrip("\n"),
                             "summary": f"{rows} row{'' if rows == 1 else 's'} in set. Elapsed: {elapsed:.3f} sec."})
@@ -603,6 +606,13 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"ok": False, "error": "not found"})
 
     def do_POST(self):
+        try:
+            self._post()
+        except (BrokenPipeError, ConnectionResetError):
+            raise
+        except Exception as e:  # never leave the page waiting for a reply
+            self._json(500, {"ok": False, "error": f"Internal error: {type(e).__name__}: {e}"})
+    def _post(self):
         try:
             body = self._body()
         except json.JSONDecodeError:
