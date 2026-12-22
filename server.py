@@ -373,8 +373,9 @@ def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = T
                 "If you didn't use an alias, a column is named after its expression, "
                 "so an expression differs from the question: check the function and its parameters. "
                 "Also check the AS aliases and the column order."]
-    if cand_types != ref_types:
-        diff = [(n, c, r) for n, c, r in zip(cand_names, cand_types, ref_types) if c != r]
+    same_type = lambda c, r: c == r or c == f"LowCardinality({r})"   # same values, stored more compactly
+    if not all(same_type(c, r) for c, r in zip(cand_types, ref_types)):
+        diff = [(n, c, r) for n, c, r in zip(cand_names, cand_types, ref_types) if not same_type(c, r)]
         states = [n for n, c, r in diff if c.startswith("AggregateFunction(") and not r.startswith("AggregateFunction(")]
         if states:
             return [f"Column {', '.join(states)} still holds aggregate states, not final values. "
@@ -398,7 +399,6 @@ def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = T
         missing = [n for n in ref_cols if n not in cand_cols]
         extra = [n for n in cand_cols if n not in ref_cols]
         # LowCardinality(T) holds the same values as T, so it is accepted where the question says T.
-        same_type = lambda c, r: c == r or c == f"LowCardinality({r})"
         wrong = [n for n in ref_cols if n in cand_cols and not same_type(cand_cols[n], ref_cols[n])]
         advice = []
         if missing:
