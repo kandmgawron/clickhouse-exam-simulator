@@ -606,7 +606,7 @@
     "title": "Question 34",
     "blocks": [
       {
-        "p": "For each country in exam.deliveries, find its single largest fee and the row it belongs to. Ignore rows where status is 'failed'."
+        "p": "For each country in exam.deliveries, find its single largest fee and the row it belongs to. Ignore rows where status is 'failed'. If two rows share that amount, use the one with the higher delivery_id."
       },
       {
         "p": "As your final query, return country, top_amount (the largest fee) and top_id (the delivery_id of that row), ordered by country."

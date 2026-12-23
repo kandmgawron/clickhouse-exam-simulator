@@ -89,7 +89,7 @@ CREATE TABLE exam.requests (ts DateTime, method LowCardinality(String), path Str
 INSERT INTO exam.requests SELECT toDateTime(ts), method, path, toUInt16(status_code), toUInt32(bytes), toUInt16(duration_ms), toUInt8(retries) FROM exam.raw_requests;
 CREATE TABLE exam.orders_from_files AS exam.orders;
 INSERT INTO exam.orders_from_files SELECT order_id, customer_id, order_date, country, product, amount_cents / 100, status FROM file('orders_m*.csv', 'CSVWithNames');
-SELECT country, max(amount) AS top_amount, argMax(order_id, amount) AS top_id FROM exam.orders WHERE status != 'cancelled' GROUP BY country ORDER BY country;
+SELECT country, max(amount) AS top_amount, argMax(order_id, (amount, order_id)) AS top_id FROM exam.orders WHERE status != 'cancelled' GROUP BY country ORDER BY country;
 SELECT customer_id, argMax(status, (order_date, order_id)) AS latest_status FROM exam.orders WHERE customer_id <= {top_n} GROUP BY customer_id ORDER BY customer_id;
 SELECT count() AS matching_rows, round(sum(amount), 2) AS total FROM exam.orders WHERE country IN ('UK', 'DE') AND order_date BETWEEN '2025-03-01' AND '2025-05-31' AND status != 'cancelled' AND product LIKE '%a%' AND amount BETWEEN {min_amount} AND {big_amount};
 WITH totals AS (SELECT country, sum(amount) AS total FROM exam.orders WHERE status != 'cancelled' GROUP BY country) SELECT country, round(total, 2) AS total FROM totals WHERE total > (SELECT avg(total) FROM totals) ORDER BY total DESC;

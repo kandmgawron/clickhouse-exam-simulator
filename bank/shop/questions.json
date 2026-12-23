@@ -606,7 +606,7 @@
     "title": "Question 34",
     "blocks": [
       {
-        "p": "For each country in exam.orders, find its single largest amount and the row it belongs to. Ignore rows where status is 'cancelled'."
+        "p": "For each country in exam.orders, find its single largest amount and the row it belongs to. Ignore rows where status is 'cancelled'. If two rows share that amount, use the one with the higher order_id."
       },
       {
         "p": "As your final query, return country, top_amount (the largest amount) and top_id (the order_id of that row), ordered by country."

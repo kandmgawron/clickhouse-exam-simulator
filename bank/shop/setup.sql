@@ -14,12 +14,12 @@ CREATE TABLE exam.orders (
 INSERT INTO exam.orders
 SELECT
     number + 1,
-    toUInt32(rand() % 200 + 1),
-    toDate('2025-01-01') + rand() % 365,
-    arrayElement(['UK', 'FR', 'DE', 'US', 'IN'], rand() % 5 + 1),
-    arrayElement(['laptop', 'phone', 'tablet', 'desk', 'chair', 'lamp'], rand() % 6 + 1),
-    round(rand() % 50000 / 100 + 5, 2),
-    arrayElement(['paid', 'paid', 'paid', 'shipped', 'cancelled'], rand() % 5 + 1)
+    toUInt32(rand(1) % 200 + 1),
+    toDate('2025-01-01') + rand(2) % 365,
+    arrayElement(['UK', 'FR', 'DE', 'US', 'IN'], rand(3) % 5 + 1),
+    arrayElement(['laptop', 'phone', 'tablet', 'desk', 'chair', 'lamp'], rand(4) % 6 + 1),
+    round(rand(5) % 50000 / 100 + 5, 2),
+    arrayElement(['paid', 'paid', 'paid', 'shipped', 'cancelled'], rand(6) % 5 + 1)
 FROM numbers(5000);
 
 CREATE TABLE exam.users_raw (

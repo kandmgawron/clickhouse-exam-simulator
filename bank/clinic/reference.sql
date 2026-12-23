@@ -89,7 +89,7 @@ CREATE TABLE exam.requests (ts DateTime, method LowCardinality(String), path Str
 INSERT INTO exam.requests SELECT toDateTime(ts), method, path, toUInt16(status_code), toUInt32(bytes), toUInt16(duration_ms), toUInt8(retries) FROM exam.raw_requests;
 CREATE TABLE exam.visits_from_files AS exam.visits;
 INSERT INTO exam.visits_from_files SELECT visit_id, patient_id, visit_date, country, treatment, cost_cents / 100, status FROM file('visits_m*.csv', 'CSVWithNames');
-SELECT country, max(cost) AS top_amount, argMax(visit_id, cost) AS top_id FROM exam.visits WHERE status != 'no_show' GROUP BY country ORDER BY country;
+SELECT country, max(cost) AS top_amount, argMax(visit_id, (cost, visit_id)) AS top_id FROM exam.visits WHERE status != 'no_show' GROUP BY country ORDER BY country;
 SELECT patient_id, argMax(status, (visit_date, visit_id)) AS latest_status FROM exam.visits WHERE patient_id <= {top_n} GROUP BY patient_id ORDER BY patient_id;
 SELECT count() AS matching_rows, round(sum(cost), 2) AS total FROM exam.visits WHERE country IN ('UK', 'DE') AND visit_date BETWEEN '2025-03-01' AND '2025-05-31' AND status != 'no_show' AND treatment LIKE '%a%' AND cost BETWEEN {min_amount} AND {big_amount};
 WITH totals AS (SELECT country, sum(cost) AS total FROM exam.visits WHERE status != 'no_show' GROUP BY country) SELECT country, round(total, 2) AS total FROM totals WHERE total > (SELECT avg(total) FROM totals) ORDER BY total DESC;

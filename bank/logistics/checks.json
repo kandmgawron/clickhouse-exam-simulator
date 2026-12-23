@@ -228,7 +228,7 @@
   "34": [
     {
       "final": true,
-      "sql": "SELECT country, max(fee) AS top_amount, argMax(delivery_id, fee) AS top_id FROM exam.deliveries WHERE status != 'failed' GROUP BY country ORDER BY country"
+      "sql": "SELECT country, max(fee) AS top_amount, argMax(delivery_id, (fee, delivery_id)) AS top_id FROM exam.deliveries WHERE status != 'failed' GROUP BY country ORDER BY country"
     }
   ],
   "35": [

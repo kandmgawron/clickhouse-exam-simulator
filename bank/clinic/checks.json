@@ -228,7 +228,7 @@
   "34": [
     {
       "final": true,
-      "sql": "SELECT country, max(cost) AS top_amount, argMax(visit_id, cost) AS top_id FROM exam.visits WHERE status != 'no_show' GROUP BY country ORDER BY country"
+      "sql": "SELECT country, max(cost) AS top_amount, argMax(visit_id, (cost, visit_id)) AS top_id FROM exam.visits WHERE status != 'no_show' GROUP BY country ORDER BY country"
     }
   ],
   "35": [

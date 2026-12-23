@@ -89,7 +89,7 @@ CREATE TABLE exam.requests (ts DateTime, method LowCardinality(String), path Str
 INSERT INTO exam.requests SELECT toDateTime(ts), method, path, toUInt16(status_code), toUInt32(bytes), toUInt16(duration_ms), toUInt8(retries) FROM exam.raw_requests;
 CREATE TABLE exam.deliveries_from_files AS exam.deliveries;
 INSERT INTO exam.deliveries_from_files SELECT delivery_id, depot_id, delivery_date, country, service, fee_cents / 100, status FROM file('deliveries_m*.csv', 'CSVWithNames');
-SELECT country, max(fee) AS top_amount, argMax(delivery_id, fee) AS top_id FROM exam.deliveries WHERE status != 'failed' GROUP BY country ORDER BY country;
+SELECT country, max(fee) AS top_amount, argMax(delivery_id, (fee, delivery_id)) AS top_id FROM exam.deliveries WHERE status != 'failed' GROUP BY country ORDER BY country;
 SELECT depot_id, argMax(status, (delivery_date, delivery_id)) AS latest_status FROM exam.deliveries WHERE depot_id <= {top_n} GROUP BY depot_id ORDER BY depot_id;
 SELECT count() AS matching_rows, round(sum(fee), 2) AS total FROM exam.deliveries WHERE country IN ('UK', 'DE') AND delivery_date BETWEEN '2025-03-01' AND '2025-05-31' AND status != 'failed' AND service LIKE '%a%' AND fee BETWEEN {min_amount} AND {big_amount};
 WITH totals AS (SELECT country, sum(fee) AS total FROM exam.deliveries WHERE status != 'failed' GROUP BY country) SELECT country, round(total, 2) AS total FROM totals WHERE total > (SELECT avg(total) FROM totals) ORDER BY total DESC;

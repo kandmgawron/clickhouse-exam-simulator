@@ -228,7 +228,7 @@
   "34": [
     {
       "final": true,
-      "sql": "SELECT country, max(amount) AS top_amount, argMax(order_id, amount) AS top_id FROM exam.orders WHERE status != 'cancelled' GROUP BY country ORDER BY country"
+      "sql": "SELECT country, max(amount) AS top_amount, argMax(order_id, (amount, order_id)) AS top_id FROM exam.orders WHERE status != 'cancelled' GROUP BY country ORDER BY country"
     }
   ],
   "35": [

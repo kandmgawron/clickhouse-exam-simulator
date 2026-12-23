@@ -606,7 +606,7 @@
     "title": "Question 34",
     "blocks": [
       {
-        "p": "For each country in exam.visits, find its single largest cost and the row it belongs to. Ignore rows where status is 'no_show'."
+        "p": "For each country in exam.visits, find its single largest cost and the row it belongs to. Ignore rows where status is 'no_show'. If two rows share that amount, use the one with the higher visit_id."
       },
       {
         "p": "As your final query, return country, top_amount (the largest cost) and top_id (the visit_id of that row), ordered by country."
