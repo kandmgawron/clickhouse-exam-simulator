@@ -16,7 +16,7 @@
   ],
   "4": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'visit_clean' ORDER BY position",
-    "SELECT count() FROM exam.visit_clean"
+    "SELECT count() AS row_count, sum(cost) AS total_amount FROM exam.visit_clean"
   ],
   "5": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'patient_record' ORDER BY position",
@@ -224,5 +224,33 @@
   "33": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'visits_from_files' ORDER BY position",
     "SELECT count(), round(sum(cost), 2), min(visit_date), max(visit_date), uniqExact(visit_id) FROM exam.visits_from_files"
+  ],
+  "34": [
+    {
+      "final": true,
+      "sql": "SELECT country, max(cost) AS top_amount, argMax(visit_id, cost) AS top_id FROM exam.visits WHERE status != 'no_show' GROUP BY country ORDER BY country"
+    }
+  ],
+  "35": [
+    {
+      "final": true,
+      "sql": "SELECT patient_id, argMax(status, (visit_date, visit_id)) AS latest_status FROM exam.visits WHERE patient_id <= {top_n} GROUP BY patient_id ORDER BY patient_id"
+    }
+  ],
+  "36": [
+    {
+      "final": true,
+      "sql": "SELECT count() AS matching_rows, round(sum(cost), 2) AS total FROM exam.visits WHERE country IN ('UK', 'DE') AND visit_date BETWEEN '2025-03-01' AND '2025-05-31' AND status != 'no_show' AND treatment LIKE '%a%' AND cost BETWEEN {min_amount} AND {big_amount}"
+    }
+  ],
+  "37": [
+    {
+      "final": true,
+      "sql": "WITH totals AS (SELECT country, sum(cost) AS total FROM exam.visits WHERE status != 'no_show' GROUP BY country) SELECT country, round(total, 2) AS total FROM totals WHERE total > (SELECT avg(total) FROM totals) ORDER BY total DESC"
+    }
+  ],
+  "38": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'visits_exact' ORDER BY position",
+    "SELECT count() AS row_count, sum(cost) AS total_amount FROM exam.visits_exact"
   ]
 }

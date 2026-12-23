@@ -16,7 +16,7 @@
   ],
   "4": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'delivery_clean' ORDER BY position",
-    "SELECT count() FROM exam.delivery_clean"
+    "SELECT count() AS row_count, sum(fee) AS total_amount FROM exam.delivery_clean"
   ],
   "5": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'courier' ORDER BY position",
@@ -224,5 +224,33 @@
   "33": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'deliveries_from_files' ORDER BY position",
     "SELECT count(), round(sum(fee), 2), min(delivery_date), max(delivery_date), uniqExact(delivery_id) FROM exam.deliveries_from_files"
+  ],
+  "34": [
+    {
+      "final": true,
+      "sql": "SELECT country, max(fee) AS top_amount, argMax(delivery_id, fee) AS top_id FROM exam.deliveries WHERE status != 'failed' GROUP BY country ORDER BY country"
+    }
+  ],
+  "35": [
+    {
+      "final": true,
+      "sql": "SELECT depot_id, argMax(status, (delivery_date, delivery_id)) AS latest_status FROM exam.deliveries WHERE depot_id <= {top_n} GROUP BY depot_id ORDER BY depot_id"
+    }
+  ],
+  "36": [
+    {
+      "final": true,
+      "sql": "SELECT count() AS matching_rows, round(sum(fee), 2) AS total FROM exam.deliveries WHERE country IN ('UK', 'DE') AND delivery_date BETWEEN '2025-03-01' AND '2025-05-31' AND status != 'failed' AND service LIKE '%a%' AND fee BETWEEN {min_amount} AND {big_amount}"
+    }
+  ],
+  "37": [
+    {
+      "final": true,
+      "sql": "WITH totals AS (SELECT country, sum(fee) AS total FROM exam.deliveries WHERE status != 'failed' GROUP BY country) SELECT country, round(total, 2) AS total FROM totals WHERE total > (SELECT avg(total) FROM totals) ORDER BY total DESC"
+    }
+  ],
+  "38": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'deliveries_exact' ORDER BY position",
+    "SELECT count() AS row_count, sum(fee) AS total_amount FROM exam.deliveries_exact"
   ]
 }

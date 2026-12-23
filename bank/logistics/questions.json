@@ -600,5 +600,80 @@
         "p": "As your final query, show the number of rows, the total fee (rounded to 2 decimal places), and the earliest and latest delivery_date in exam.deliveries_from_files."
       }
     ]
+  },
+  {
+    "id": 34,
+    "title": "Question 34",
+    "blocks": [
+      {
+        "p": "For each country in exam.deliveries, find its single largest fee and the row it belongs to. Ignore rows where status is 'failed'."
+      },
+      {
+        "p": "As your final query, return country, top_amount (the largest fee) and top_id (the delivery_id of that row), ordered by country."
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "title": "Question 35",
+    "blocks": [
+      {
+        "p": "For each depot with depot_id up to {top_n}, find the status of their most recent delivery in exam.deliveries. The most recent is the latest delivery_date; if two share a date, the one with the higher delivery_id."
+      },
+      {
+        "p": "As your final query, return depot_id and latest_status, ordered by depot_id."
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "title": "Question 36",
+    "blocks": [
+      {
+        "p": "Count and total the rows of exam.deliveries that match all of these conditions:"
+      },
+      {
+        "ul": [
+          "country is UK or DE",
+          "delivery_date is from 2025-03-01 to 2025-05-31, both days included",
+          "status is not 'failed'",
+          "service contains the letter a",
+          "fee is between {min_amount} and {big_amount}, both values included"
+        ]
+      },
+      {
+        "p": "As your final query, return matching_rows (the number of rows) and total (the sum of fee, rounded to 2 decimal places)."
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "title": "Question 37",
+    "blocks": [
+      {
+        "p": "Find the countries that do better than average. Ignore rows of exam.deliveries where status is 'failed'. A country's total is the sum of its fee."
+      },
+      {
+        "p": "As your final query, return country and total (rounded to 2 decimal places) for the countries whose total is above the average of all the country totals, with the largest total first."
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "title": "Question 38",
+    "blocks": [
+      {
+        "p": "exam.deliveries stores fee as a Float64, which can't hold every decimal exactly. Money should be exact. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create exam.deliveries_exact with delivery_id (UInt64) and fee (Decimal(18, 2)), using MergeTree ordered by delivery_id",
+          "Copy every row from exam.deliveries, so that each amount keeps exactly the value it shows (19.99 must stay 19.99)"
+        ]
+      },
+      {
+        "p": "As your final query, show the number of rows and the total of fee (as row_count and total_amount) in exam.deliveries_exact."
+      }
+    ]
   }
 ]

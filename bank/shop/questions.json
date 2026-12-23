@@ -600,5 +600,80 @@
         "p": "As your final query, show the number of rows, the total amount (rounded to 2 decimal places), and the earliest and latest order_date in exam.orders_from_files."
       }
     ]
+  },
+  {
+    "id": 34,
+    "title": "Question 34",
+    "blocks": [
+      {
+        "p": "For each country in exam.orders, find its single largest amount and the row it belongs to. Ignore rows where status is 'cancelled'."
+      },
+      {
+        "p": "As your final query, return country, top_amount (the largest amount) and top_id (the order_id of that row), ordered by country."
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "title": "Question 35",
+    "blocks": [
+      {
+        "p": "For each customer with customer_id up to {top_n}, find the status of their most recent order in exam.orders. The most recent is the latest order_date; if two share a date, the one with the higher order_id."
+      },
+      {
+        "p": "As your final query, return customer_id and latest_status, ordered by customer_id."
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "title": "Question 36",
+    "blocks": [
+      {
+        "p": "Count and total the rows of exam.orders that match all of these conditions:"
+      },
+      {
+        "ul": [
+          "country is UK or DE",
+          "order_date is from 2025-03-01 to 2025-05-31, both days included",
+          "status is not 'cancelled'",
+          "product contains the letter a",
+          "amount is between {min_amount} and {big_amount}, both values included"
+        ]
+      },
+      {
+        "p": "As your final query, return matching_rows (the number of rows) and total (the sum of amount, rounded to 2 decimal places)."
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "title": "Question 37",
+    "blocks": [
+      {
+        "p": "Find the countries that do better than average. Ignore rows of exam.orders where status is 'cancelled'. A country's total is the sum of its amount."
+      },
+      {
+        "p": "As your final query, return country and total (rounded to 2 decimal places) for the countries whose total is above the average of all the country totals, with the largest total first."
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "title": "Question 38",
+    "blocks": [
+      {
+        "p": "exam.orders stores amount as a Float64, which can't hold every decimal exactly. Money should be exact. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create exam.orders_exact with order_id (UInt64) and amount (Decimal(18, 2)), using MergeTree ordered by order_id",
+          "Copy every row from exam.orders, so that each amount keeps exactly the value it shows (19.99 must stay 19.99)"
+        ]
+      },
+      {
+        "p": "As your final query, show the number of rows and the total of amount (as row_count and total_amount) in exam.orders_exact."
+      }
+    ]
   }
 ]

@@ -2,7 +2,7 @@
 `topic` is the `help` topic to read; `tip` is the thing to remember or improve."""
 from __future__ import annotations
 
-NAMES: dict[int, str] = {1: 'Create a MergeTree table for sensor readings', 2: 'Dictionary', 3: 'Copy rows between tables', 4: 'Load typed data from a string table', 5: 'ReplacingMergeTree upsert', 6: 'CollapsingMergeTree balances', 7: 'Lightweight delete and update on a copy', 8: 'Top N paid rows query', 9: 'Search and weekly count functions', 10: 'Aggregate functions', 11: 'Materialized view with a filter', 12: 'AggregatingMergeTree materialized view', 13: 'Projection', 14: 'Skipping indexes', 15: 'Top N per group', 16: 'SummingMergeTree materialized view', 17: 'Load a CSV file', 18: 'Load a TSV file', 19: 'Load a Parquet file', 20: 'Anti join', 21: 'Running total with a window function', 22: 'Distinct values as an array', 23: 'Load a semicolon CSV with day/month/year dates', 24: 'Partitioning and TTL', 25: 'Compression codecs', 26: 'ReplacingMergeTree with deleted rows', 27: 'Drop a partition', 28: 'Choose a sorting key for a query pattern', 29: 'Refreshable materialized view', 30: 'JSON functions', 31: 'Sorting key from several queries', 32: 'Compact types from raw text', 33: 'Transform on insert with file() and a pattern'}
+NAMES: dict[int, str] = {1: 'Create a MergeTree table for sensor readings', 2: 'Dictionary', 3: 'Copy rows between tables', 4: 'Load typed data from a string table', 5: 'ReplacingMergeTree upsert', 6: 'CollapsingMergeTree balances', 7: 'Lightweight delete and update on a copy', 8: 'Top N paid rows query', 9: 'Search and weekly count functions', 10: 'Aggregate functions', 11: 'Materialized view with a filter', 12: 'AggregatingMergeTree materialized view', 13: 'Projection', 14: 'Skipping indexes', 15: 'Top N per group', 16: 'SummingMergeTree materialized view', 17: 'Load a CSV file', 18: 'Load a TSV file', 19: 'Load a Parquet file', 20: 'Anti join', 21: 'Running total with a window function', 22: 'Distinct values as an array', 23: 'Load a semicolon CSV with day/month/year dates', 24: 'Partitioning and TTL', 25: 'Compression codecs', 26: 'ReplacingMergeTree with deleted rows', 27: 'Drop a partition', 28: 'Choose a sorting key for a query pattern', 29: 'Refreshable materialized view', 30: 'JSON functions', 31: 'Sorting key from several queries', 32: 'Compact types from raw text', 33: 'Transform on insert with file() and a pattern', 34: 'argMax per group', 35: 'Latest row per key with argMax', 36: 'Combined filters', 37: 'Above-average groups with a CTE', 38: 'Float64 to Decimal without losing precision'}
 
 TIPS: dict[int, dict[str, str]] = {
     1: {"topic": "mergetree",
@@ -104,6 +104,22 @@ TIPS.update({
     33: {"topic": "file",
          "tip": "INSERT INTO t SELECT ... FROM file('pattern*.csv', 'CSVWithNames') reads every matching file in one statement and lets you "
                 "transform columns (here amount_cents / 100) on the way in. DESCRIBE file('...') shows the columns ClickHouse infers first."},
+    34: {"topic": "aggregate",
+         "tip": "argMax(value, by) returns the value from the row where `by` is largest, so max(amount) and argMax(id, amount) in one "
+                "GROUP BY give the largest amount and its row. argMin is the opposite. Filter with WHERE before grouping."},
+    35: {"topic": "aggregate",
+         "tip": "argMax(status, (date, id)) uses a tuple as the ordering: later date wins and the higher id breaks ties. "
+                "This is the usual way to read the latest state per key without a window function or FINAL."},
+    36: {"topic": "select",
+         "tip": "BETWEEN includes both ends. country IN ('UK', 'DE') is shorter than two ORs. LIKE '%a%' matches anywhere (ILIKE ignores case). "
+                "Write dates as 'YYYY-MM-DD' literals and put every condition in one WHERE joined with AND."},
+    37: {"topic": "select",
+         "tip": "A WITH clause names the per-country totals once so you can use them twice: in the outer query and in a scalar subquery "
+                "(SELECT avg(total) FROM totals). Sort with ORDER BY total DESC."},
+    38: {"topic": "types",
+         "tip": "Casting a Float64 to Decimal truncates: 19.99 is stored as 19.989999... so toDecimal64(x, 2) can give 19.98. "
+                "Go through text (toDecimal64(toString(x), 2)), or add half a cent before the cast (toDecimal64(x + 0.005, 2)). "
+                "round(x, 2) before the cast does not help, because the rounded Float64 is still not exact. Compare sums with the source."},
     30: {"topic": "functions",
          "tip": "JSONExtractString(col, 'field') and JSONExtractFloat(col, 'field') read fields from JSON text. Group by the extracted "
                 "alias and sum the numeric field. Look up each function with help JSONExtractString."},
@@ -112,8 +128,8 @@ TIPS.update({
 # The five areas of the ClickHouse Certified Developer exam objectives, and the bank questions that practise each.
 AREAS: dict[str, list[int]] = {
     "Modelling data": [1, 2, 24, 25, 28, 31, 32],
-    "Inserting data": [3, 4, 17, 18, 19, 23, 33],
-    "Analysing data": [8, 9, 10, 15, 20, 21, 22, 30],
+    "Inserting data": [3, 4, 17, 18, 19, 23, 33, 38],
+    "Analysing data": [8, 9, 10, 15, 20, 21, 22, 30, 34, 35, 36, 37],
     "Optimising query performance": [11, 12, 13, 14, 16, 29],
     "Deduplication and mutations": [5, 6, 7, 26, 27],
 }

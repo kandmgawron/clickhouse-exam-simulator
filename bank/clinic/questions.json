@@ -600,5 +600,80 @@
         "p": "As your final query, show the number of rows, the total cost (rounded to 2 decimal places), and the earliest and latest visit_date in exam.visits_from_files."
       }
     ]
+  },
+  {
+    "id": 34,
+    "title": "Question 34",
+    "blocks": [
+      {
+        "p": "For each country in exam.visits, find its single largest cost and the row it belongs to. Ignore rows where status is 'no_show'."
+      },
+      {
+        "p": "As your final query, return country, top_amount (the largest cost) and top_id (the visit_id of that row), ordered by country."
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "title": "Question 35",
+    "blocks": [
+      {
+        "p": "For each patient with patient_id up to {top_n}, find the status of their most recent visit in exam.visits. The most recent is the latest visit_date; if two share a date, the one with the higher visit_id."
+      },
+      {
+        "p": "As your final query, return patient_id and latest_status, ordered by patient_id."
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "title": "Question 36",
+    "blocks": [
+      {
+        "p": "Count and total the rows of exam.visits that match all of these conditions:"
+      },
+      {
+        "ul": [
+          "country is UK or DE",
+          "visit_date is from 2025-03-01 to 2025-05-31, both days included",
+          "status is not 'no_show'",
+          "treatment contains the letter a",
+          "cost is between {min_amount} and {big_amount}, both values included"
+        ]
+      },
+      {
+        "p": "As your final query, return matching_rows (the number of rows) and total (the sum of cost, rounded to 2 decimal places)."
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "title": "Question 37",
+    "blocks": [
+      {
+        "p": "Find the countries that do better than average. Ignore rows of exam.visits where status is 'no_show'. A country's total is the sum of its cost."
+      },
+      {
+        "p": "As your final query, return country and total (rounded to 2 decimal places) for the countries whose total is above the average of all the country totals, with the largest total first."
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "title": "Question 38",
+    "blocks": [
+      {
+        "p": "exam.visits stores cost as a Float64, which can't hold every decimal exactly. Money should be exact. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create exam.visits_exact with visit_id (UInt64) and cost (Decimal(18, 2)), using MergeTree ordered by visit_id",
+          "Copy every row from exam.visits, so that each amount keeps exactly the value it shows (19.99 must stay 19.99)"
+        ]
+      },
+      {
+        "p": "As your final query, show the number of rows and the total of cost (as row_count and total_amount) in exam.visits_exact."
+      }
+    ]
   }
 ]

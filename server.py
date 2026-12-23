@@ -404,6 +404,9 @@ def normalise(value):
 
 
 HINTS = {
+    "total_amount": "The amounts don't add up to the expected total, so some values lost precision. Converting through Float64 can turn "
+                    "19.99 into 19.98 because ClickHouse truncates when it casts a Float64 to a Decimal. Convert from the original text, "
+                    "or round before the cast, and compare the totals.",
     "built": "An index exists but isn't built for the rows already in the table. Use ALTER TABLE ... MATERIALIZE INDEX.",
     "materialized_rows": "The projection exists but isn't built for the rows already in the table. Use ALTER TABLE ... MATERIALIZE PROJECTION.",
 }
@@ -485,8 +488,11 @@ def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = T
                 return f"the ORDER BY key should include {n[len('key_has_'):]}"
             return {"engine": "the table engine", "partition_key": "the partition key", "sorting_key": "the ORDER BY key",
                     "ttl_column": "the column the TTL is based on", "ttl_months": "the TTL length in months"}.get(n, n)
-        wrong = [label(n) for n, c, r in zip(cand_names, cand["data"][0], ref["data"][0])
-                 if normalise(c) != normalise(r)]
+        differing = [n for n, c, r in zip(cand_names, cand["data"][0], ref["data"][0]) if normalise(c) != normalise(r)]
+        hinted = [HINTS[n] for n in differing if n in HINTS]
+        if hinted:
+            return hinted
+        wrong = [label(n) for n in differing]
         if wrong:
             return ["These differ from what the question asks for: " + "; ".join(wrong) + "."]
         return []
