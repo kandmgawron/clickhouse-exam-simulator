@@ -406,7 +406,7 @@ def normalise(value):
 HINTS = {
     "total_amount": "The amounts don't add up to the expected total, so some values lost precision. Converting through Float64 can turn "
                     "19.99 into 19.98 because ClickHouse truncates when it casts a Float64 to a Decimal. Convert from the original text, "
-                    "or round before the cast, and compare the totals.",
+                    "or go through text (toDecimal64(toString(x), 2)), or add half a cent before the cast. Rounding first does not help.",
     "built": "An index exists but isn't built for the rows already in the table. Use ALTER TABLE ... MATERIALIZE INDEX.",
     "materialized_rows": "The projection exists but isn't built for the rows already in the table. Use ALTER TABLE ... MATERIALIZE PROJECTION.",
 }
