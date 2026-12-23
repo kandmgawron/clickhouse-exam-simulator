@@ -20,7 +20,7 @@ SELECT
     arrayElement(['laptop', 'phone', 'tablet', 'desk', 'chair', 'lamp'], rand(4) % 6 + 1),
     round(rand(5) % 50000 / 100 + 5, 2),
     arrayElement(['paid', 'paid', 'paid', 'shipped', 'cancelled'], rand(6) % 5 + 1)
-FROM numbers(5000);
+FROM numbers(30000);
 
 CREATE TABLE exam.users_raw (
     user_id UInt32,

@@ -20,7 +20,7 @@ SELECT
     arrayElement(['express', 'standard', 'economy', 'freight', 'same_day', 'bulk'], rand(4) % 6 + 1),
     round(rand(5) % 50000 / 100 + 5, 2),
     arrayElement(['delivered', 'delivered', 'delivered', 'in_transit', 'failed'], rand(6) % 5 + 1)
-FROM numbers(5000);
+FROM numbers(30000);
 
 CREATE TABLE exam.courier_raw (
     courier_id UInt32,

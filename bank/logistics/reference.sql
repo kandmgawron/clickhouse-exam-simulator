@@ -21,7 +21,7 @@ INSERT INTO exam.delivery_work SELECT * FROM exam.deliveries;
 DELETE FROM exam.delivery_work WHERE status = 'failed';
 ALTER TABLE exam.delivery_work UPDATE country = 'GB' WHERE country = 'UK' SETTINGS mutations_sync = 1;
 SELECT country, count() AS deliveries FROM exam.delivery_work GROUP BY country ORDER BY country;
-SELECT delivery_id, service FROM exam.deliveries WHERE status = 'delivered' AND fee > {min_amount} ORDER BY fee DESC LIMIT {top_n};
+SELECT delivery_id, service FROM exam.deliveries WHERE status = 'delivered' AND fee > {min_amount} ORDER BY fee DESC, delivery_id LIMIT {top_n};
 SELECT countIf(positionCaseInsensitive(service, '{needle}') > 0) AS la_products FROM exam.deliveries;
 SELECT toStartOfInterval(toDateTime(delivery_date), INTERVAL 1 WEEK) AS week, count() FROM exam.deliveries GROUP BY week ORDER BY week LIMIT 3;
 SELECT quantile({quantile})(fee), uniqExact(depot_id), min(fee), max(fee), round(avg(fee), 2) FROM exam.deliveries;

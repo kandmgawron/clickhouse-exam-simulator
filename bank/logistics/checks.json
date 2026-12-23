@@ -47,7 +47,7 @@
   "8": [
     {
       "final": true,
-      "sql": "SELECT delivery_id, service FROM exam.deliveries WHERE status = 'delivered' AND fee > {min_amount} ORDER BY fee DESC LIMIT {top_n}"
+      "sql": "SELECT delivery_id, service FROM exam.deliveries WHERE status = 'delivered' AND fee > {min_amount} ORDER BY fee DESC, delivery_id LIMIT {top_n}"
     }
   ],
   "9": [
@@ -99,6 +99,7 @@
   "13": [
     "SELECT name, positionCaseInsensitive(query, 'ORDER BY depot_id') > 0 AS sorted_by_depot_id FROM system.projections WHERE database = 'exam' AND table = 'orders_by_customer' ORDER BY name",
     "SELECT sum(rows) AS materialized_rows FROM system.projection_parts WHERE database = 'exam' AND table = 'orders_by_customer' AND name = 'by_customer' AND active",
+    "SELECT countIf(explain LIKE '%ReadFromMergeTree (by_customer)%') > 0 AS uses_projection FROM (EXPLAIN SELECT count() FROM exam.orders_by_customer WHERE depot_id = {cust_id})",
     {
       "final": true,
       "sql": "SELECT count() FROM exam.orders_by_customer WHERE depot_id = {cust_id}",

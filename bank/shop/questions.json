@@ -136,7 +136,7 @@
     "title": "Question 8",
     "blocks": [
       {
-        "p": "Write a query on exam.orders that returns the {top_n} largest paid orders above {min_amount}, with columns order_id and product. Sort by amount, largest first."
+        "p": "Write a query on exam.orders that returns the {top_n} largest paid orders above {min_amount}, with columns order_id and product. Sort by amount, largest first. If two rows have the same amount, put the lower order_id first."
       },
       {
         "p": "Run this query as your final query."

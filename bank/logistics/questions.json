@@ -136,7 +136,7 @@
     "title": "Question 8",
     "blocks": [
       {
-        "p": "Write a query on exam.deliveries that returns the {top_n} largest delivered deliveries above {min_amount}, with columns delivery_id and service. Sort by fee, largest first."
+        "p": "Write a query on exam.deliveries that returns the {top_n} largest delivered deliveries above {min_amount}, with columns delivery_id and service. Sort by fee, largest first. If two rows have the same fee, put the lower delivery_id first."
       },
       {
         "p": "Run this query as your final query."

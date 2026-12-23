@@ -136,7 +136,7 @@
     "title": "Question 8",
     "blocks": [
       {
-        "p": "Write a query on exam.visits that returns the {top_n} largest attended visits above {min_amount}, with columns visit_id and treatment. Sort by cost, largest first."
+        "p": "Write a query on exam.visits that returns the {top_n} largest attended visits above {min_amount}, with columns visit_id and treatment. Sort by cost, largest first. If two rows have the same cost, put the lower visit_id first."
       },
       {
         "p": "Run this query as your final query."

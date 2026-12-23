@@ -21,7 +21,7 @@ INSERT INTO exam.visit_work SELECT * FROM exam.visits;
 DELETE FROM exam.visit_work WHERE status = 'no_show';
 ALTER TABLE exam.visit_work UPDATE country = 'GB' WHERE country = 'UK' SETTINGS mutations_sync = 1;
 SELECT country, count() AS visits FROM exam.visit_work GROUP BY country ORDER BY country;
-SELECT visit_id, treatment FROM exam.visits WHERE status = 'attended' AND cost > {min_amount} ORDER BY cost DESC LIMIT {top_n};
+SELECT visit_id, treatment FROM exam.visits WHERE status = 'attended' AND cost > {min_amount} ORDER BY cost DESC, visit_id LIMIT {top_n};
 SELECT countIf(positionCaseInsensitive(treatment, '{needle}') > 0) AS la_products FROM exam.visits;
 SELECT toStartOfInterval(toDateTime(visit_date), INTERVAL 1 WEEK) AS week, count() FROM exam.visits GROUP BY week ORDER BY week LIMIT 3;
 SELECT quantile({quantile})(cost), uniqExact(patient_id), min(cost), max(cost), round(avg(cost), 2) FROM exam.visits;

@@ -47,7 +47,7 @@
   "8": [
     {
       "final": true,
-      "sql": "SELECT order_id, product FROM exam.orders WHERE status = 'paid' AND amount > {min_amount} ORDER BY amount DESC LIMIT {top_n}"
+      "sql": "SELECT order_id, product FROM exam.orders WHERE status = 'paid' AND amount > {min_amount} ORDER BY amount DESC, order_id LIMIT {top_n}"
     }
   ],
   "9": [
@@ -99,6 +99,7 @@
   "13": [
     "SELECT name, positionCaseInsensitive(query, 'ORDER BY customer_id') > 0 AS sorted_by_customer_id FROM system.projections WHERE database = 'exam' AND table = 'orders_by_customer' ORDER BY name",
     "SELECT sum(rows) AS materialized_rows FROM system.projection_parts WHERE database = 'exam' AND table = 'orders_by_customer' AND name = 'by_customer' AND active",
+    "SELECT countIf(explain LIKE '%ReadFromMergeTree (by_customer)%') > 0 AS uses_projection FROM (EXPLAIN SELECT count() FROM exam.orders_by_customer WHERE customer_id = {cust_id})",
     {
       "final": true,
       "sql": "SELECT count() FROM exam.orders_by_customer WHERE customer_id = {cust_id}",

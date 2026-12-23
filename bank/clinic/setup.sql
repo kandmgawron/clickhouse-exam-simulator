@@ -20,7 +20,7 @@ SELECT
     arrayElement(['checkup', 'physio', 'dental', 'radiology', 'optics', 'cardio'], rand(4) % 6 + 1),
     round(rand(5) % 50000 / 100 + 5, 2),
     arrayElement(['attended', 'attended', 'attended', 'booked', 'no_show'], rand(6) % 5 + 1)
-FROM numbers(5000);
+FROM numbers(30000);
 
 CREATE TABLE exam.patient_record_raw (
     patient_record_id UInt32,

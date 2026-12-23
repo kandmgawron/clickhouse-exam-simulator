@@ -21,7 +21,7 @@ INSERT INTO exam.orders_work SELECT * FROM exam.orders;
 DELETE FROM exam.orders_work WHERE status = 'cancelled';
 ALTER TABLE exam.orders_work UPDATE country = 'GB' WHERE country = 'UK' SETTINGS mutations_sync = 1;
 SELECT country, count() AS orders FROM exam.orders_work GROUP BY country ORDER BY country;
-SELECT order_id, product FROM exam.orders WHERE status = 'paid' AND amount > {min_amount} ORDER BY amount DESC LIMIT {top_n};
+SELECT order_id, product FROM exam.orders WHERE status = 'paid' AND amount > {min_amount} ORDER BY amount DESC, order_id LIMIT {top_n};
 SELECT countIf(positionCaseInsensitive(product, '{needle}') > 0) AS la_products FROM exam.orders;
 SELECT toStartOfInterval(toDateTime(order_date), INTERVAL 1 WEEK) AS week, count() FROM exam.orders GROUP BY week ORDER BY week LIMIT 3;
 SELECT quantile({quantile})(amount), uniqExact(customer_id), min(amount), max(amount), round(avg(amount), 2) FROM exam.orders;
