@@ -45,7 +45,7 @@ Help lookups are never saved as your answer.
 
 ## Datasets and retakes
 
-Each attempt uses one of the datasets in `bank/` (currently `shop`, `clinic` and `logistics`). Each one has its own tables and a bank of 19 questions. Each attempt draws 12 of them in random order, the same as the real exam. At most one of the three file-loading questions (CSV, TSV, Parquet) is drawn per attempt, so near-identical questions don't appear together. and the data is generated again on every reset.
+Each attempt uses one of the datasets in `bank/` (currently `shop`, `clinic` and `logistics`). Each one has its own tables and a bank of 30 questions. Each attempt draws 12 of them in random order, the same as the real exam. The bank follows the five areas of the ClickHouse Certified Developer objectives, and every attempt has at least two questions from each: modelling data (engines, types, partitions, TTL, codecs, sorting keys, dictionaries), inserting data (INSERT ... SELECT, CSV, TSV, Parquet, delimiters and date formats), analysing data (joins, window functions, arrays, JSON, aggregates), optimising query performance (materialized views, projections, skipping indexes, refreshable views) and deduplication and mutations (ReplacingMergeTree, CollapsingMergeTree, deletes, updates, dropping partitions). At most one of the three file-loading questions (CSV, TSV, Parquet) is drawn per attempt, so near-identical questions don't appear together. and the data is generated again on every reset.
 
 Every question is independent. It only uses the tables that the setup provides, and it never needs a database, table, view or index created by another question. A question that changes a shared table works on its own copy instead.
 
@@ -55,7 +55,7 @@ Every question is independent. It only uses the tables that the setup provides, 
 
 ## Submitting and scoring
 Press "Submit & Score" in the header at any time. After you save the last question, the app offers to submit for you. It warns you about questions with no saved answer.
-Each question is checked against the tables as they are when you submit, plus the final query saved in `answers/`. The result page shows your score, a pass or fail for every question, and advice for each one: what was wrong, how to improve a correct answer, and which `help` topic to read. Click a question to see its feedback beside the question text.
+Each question is checked against the tables as they are when you submit, plus the final query saved in `answers/`. The result page shows your score, a breakdown by exam area, a pass or fail for every question, and advice for each one: what was wrong, how to improve a correct answer, and which `help` topic to read. Click a question to see its feedback beside the question text.
 After submitting you can't save more answers. "Reset current exam" or "New practice exam" clears the result and starts again.
 
 ## Practice mode
@@ -77,7 +77,7 @@ The checks compare against the reference answers in `bank/<dataset>/reference.sq
 ## Loading files
 This is not a setup step. Nothing needs loading before you start. Loading files is an exam topic: questions 17 to 19 of each dataset's bank ask you to create a table and load one of the bundled files into it. The examples below show the syntax those questions use.
 
-Each dataset has bundled files in its `data/` folder: a CSV with a header, a TSV with a header, and a Parquet file. Load them the same way as clickhouse-client, with the file name relative to that folder:
+Each dataset has bundled files in its `data/` folder: a CSV with a header, a TSV with a header, and a Parquet file. Load them the same way as clickhouse-client, with the file name relative to that folder. `SETTINGS` (for example `format_csv_delimiter = ';'`) and a column list are accepted too:
 
     INSERT INTO exam.orders_import_csv FROM INFILE 'orders_part1.csv' FORMAT CSVWithNames;
     INSERT INTO exam.orders_import_tsv FROM INFILE 'orders_part2.tsv' FORMAT TabSeparatedWithNames;

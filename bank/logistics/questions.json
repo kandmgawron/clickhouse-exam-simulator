@@ -349,5 +349,197 @@
         "p": "As your final query, count the rows in exam.deliveries_import_parquet. It should equal the number of data rows in deliveries_part3.parquet."
       }
     ]
+  },
+  {
+    "id": 20,
+    "title": "Question 20",
+    "blocks": [
+      {
+        "p": "Combine two tables to find depots with no high-value deliverys:"
+      },
+      {
+        "ul": [
+          "exam.depots has one row per depot",
+          "exam.deliveries has one row per delivery, with the depot in depot_id"
+        ]
+      },
+      {
+        "p": "Count the depots in exam.depots that have no delivery in exam.deliveries with fee above {rare_amount}. As your final query, return that number."
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "title": "Question 21",
+    "blocks": [
+      {
+        "p": "Calculate a running total with a window function on exam.deliveries:"
+      },
+      {
+        "ul": [
+          "day: the delivery_date",
+          "daily_total: the sum of fee for that day, rounded to 2 decimal places",
+          "running_total: the sum of the daily totals from the first day up to and including that day, rounded to 2 decimal places"
+        ]
+      },
+      {
+        "p": "As your final query, return the first {first_days} days in date order with these three columns. Use a window function for the running total."
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "title": "Question 22",
+    "blocks": [
+      {
+        "p": "For each country in exam.deliveries, return the distinct service values it has, as a single array per country."
+      },
+      {
+        "p": "As your final query, return the columns country and items (the array, sorted alphabetically), ordered by country."
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "title": "Question 23",
+    "blocks": [
+      {
+        "p": "The file deliveries_part4.csv in this dataset's data folder uses semicolons between values and writes dates as day/month/year (for example 31/01/2025). It has a header row. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create a table named exam.deliveries_eu with the same columns as exam.deliveries, so that delivery_date is a Date",
+          "Load the file into it, with every date stored correctly"
+        ]
+      },
+      {
+        "p": "As your final query, show the earliest and latest delivery_date in exam.deliveries_eu."
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "title": "Question 24",
+    "blocks": [
+      {
+        "p": "Create a table that is partitioned by month and expires old data:"
+      },
+      {
+        "ol": [
+          "Create exam.deliveries_ttl with the same columns as exam.deliveries, using MergeTree, partitioned by month of delivery_date and ordered by delivery_id",
+          "Make rows expire {ttl_months} months after their delivery_date (a table TTL)",
+          "Insert every row from exam.deliveries"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows in exam.deliveries_ttl."
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "title": "Question 25",
+    "blocks": [
+      {
+        "p": "Tune compression for a copy of exam.deliveries:"
+      },
+      {
+        "ol": [
+          "Create exam.deliveries_packed with the same columns as exam.deliveries, using MergeTree ordered by delivery_date and delivery_id",
+          "Compress delivery_date with the DoubleDelta codec followed by ZSTD(3)",
+          "Compress fee with the Gorilla codec followed by LZ4",
+          "Leave the other columns on the default codec, and insert every row from exam.deliveries"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows in exam.deliveries_packed."
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "title": "Question 26",
+    "blocks": [
+      {
+        "p": "exam.account_changes holds the history of each account. version rises with every change, and deleted = 1 marks a row as a deletion. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create exam.accounts with the same columns, using the ReplacingMergeTree engine with version as the version column and deleted as the column that marks deleted rows, ordered by account_id",
+          "Insert every row from exam.account_changes"
+        ]
+      },
+      {
+        "p": "As your final query, return account_id and status for the accounts that are not deleted, using the FINAL modifier, ordered by account_id."
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "title": "Question 27",
+    "blocks": [
+      {
+        "p": "Remove a whole month of data from a copy of exam.deliveries:"
+      },
+      {
+        "ol": [
+          "Create exam.deliveries_monthly with the same columns as exam.deliveries, using MergeTree, partitioned by month of delivery_date and ordered by delivery_id",
+          "Insert every row from exam.deliveries",
+          "Remove the partition for {drop_month} (year and month) without deleting rows one by one"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows left in exam.deliveries_monthly."
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "title": "Question 28",
+    "blocks": [
+      {
+        "p": "Most queries on exam.deliveries pick one depot and a range of dates, for example WHERE depot_id = 42 AND delivery_date >= '2025-03-01'. The existing table is not sorted for that. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create exam.deliveries_keyed with the same columns as exam.deliveries, using MergeTree, with a sorting key that lets those queries skip most of the data",
+          "Insert every row from exam.deliveries"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows in exam.deliveries_keyed."
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "title": "Question 29",
+    "blocks": [
+      {
+        "p": "Keep a summary table up to date on a schedule instead of on every insert:"
+      },
+      {
+        "ol": [
+          "Create a table exam.country_totals with country (String) and total (Float64), using MergeTree ordered by country",
+          "Create a refreshable materialized view named exam.country_totals_rmv that refreshes every hour and writes to exam.country_totals. It sums fee per country from exam.deliveries, excluding failed rows (status = 'failed')",
+          "Run the first refresh now, and wait for it to finish"
+        ]
+      },
+      {
+        "p": "As your final query, return country and total (rounded to 2 decimal places) from exam.country_totals, ordered by country."
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "title": "Question 30",
+    "blocks": [
+      {
+        "p": "The payload column of exam.events_json holds one JSON document per event, as text, with the fields user, action and value."
+      },
+      {
+        "p": "As your final query, return action, total_value (the sum of value, rounded to 2 decimal places) and events (the number of events) for each action, ordered by action. Read the fields with ClickHouse's JSON functions."
+      }
+    ]
   }
 ]

@@ -349,5 +349,197 @@
         "p": "As your final query, count the rows in exam.visits_import_parquet. It should equal the number of data rows in visits_part3.parquet."
       }
     ]
+  },
+  {
+    "id": 20,
+    "title": "Question 20",
+    "blocks": [
+      {
+        "p": "Combine two tables to find patients with no high-value visits:"
+      },
+      {
+        "ul": [
+          "exam.patients has one row per patient",
+          "exam.visits has one row per visit, with the patient in patient_id"
+        ]
+      },
+      {
+        "p": "Count the patients in exam.patients that have no visit in exam.visits with cost above {rare_amount}. As your final query, return that number."
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "title": "Question 21",
+    "blocks": [
+      {
+        "p": "Calculate a running total with a window function on exam.visits:"
+      },
+      {
+        "ul": [
+          "day: the visit_date",
+          "daily_total: the sum of cost for that day, rounded to 2 decimal places",
+          "running_total: the sum of the daily totals from the first day up to and including that day, rounded to 2 decimal places"
+        ]
+      },
+      {
+        "p": "As your final query, return the first {first_days} days in date order with these three columns. Use a window function for the running total."
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "title": "Question 22",
+    "blocks": [
+      {
+        "p": "For each country in exam.visits, return the distinct treatment values it has, as a single array per country."
+      },
+      {
+        "p": "As your final query, return the columns country and items (the array, sorted alphabetically), ordered by country."
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "title": "Question 23",
+    "blocks": [
+      {
+        "p": "The file visits_part4.csv in this dataset's data folder uses semicolons between values and writes dates as day/month/year (for example 31/01/2025). It has a header row. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create a table named exam.visits_eu with the same columns as exam.visits, so that visit_date is a Date",
+          "Load the file into it, with every date stored correctly"
+        ]
+      },
+      {
+        "p": "As your final query, show the earliest and latest visit_date in exam.visits_eu."
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "title": "Question 24",
+    "blocks": [
+      {
+        "p": "Create a table that is partitioned by month and expires old data:"
+      },
+      {
+        "ol": [
+          "Create exam.visits_ttl with the same columns as exam.visits, using MergeTree, partitioned by month of visit_date and ordered by visit_id",
+          "Make rows expire {ttl_months} months after their visit_date (a table TTL)",
+          "Insert every row from exam.visits"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows in exam.visits_ttl."
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "title": "Question 25",
+    "blocks": [
+      {
+        "p": "Tune compression for a copy of exam.visits:"
+      },
+      {
+        "ol": [
+          "Create exam.visits_packed with the same columns as exam.visits, using MergeTree ordered by visit_date and visit_id",
+          "Compress visit_date with the DoubleDelta codec followed by ZSTD(3)",
+          "Compress cost with the Gorilla codec followed by LZ4",
+          "Leave the other columns on the default codec, and insert every row from exam.visits"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows in exam.visits_packed."
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "title": "Question 26",
+    "blocks": [
+      {
+        "p": "exam.account_changes holds the history of each account. version rises with every change, and deleted = 1 marks a row as a deletion. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create exam.accounts with the same columns, using the ReplacingMergeTree engine with version as the version column and deleted as the column that marks deleted rows, ordered by account_id",
+          "Insert every row from exam.account_changes"
+        ]
+      },
+      {
+        "p": "As your final query, return account_id and status for the accounts that are not deleted, using the FINAL modifier, ordered by account_id."
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "title": "Question 27",
+    "blocks": [
+      {
+        "p": "Remove a whole month of data from a copy of exam.visits:"
+      },
+      {
+        "ol": [
+          "Create exam.visits_monthly with the same columns as exam.visits, using MergeTree, partitioned by month of visit_date and ordered by visit_id",
+          "Insert every row from exam.visits",
+          "Remove the partition for {drop_month} (year and month) without deleting rows one by one"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows left in exam.visits_monthly."
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "title": "Question 28",
+    "blocks": [
+      {
+        "p": "Most queries on exam.visits pick one patient and a range of dates, for example WHERE patient_id = 42 AND visit_date >= '2025-03-01'. The existing table is not sorted for that. Complete the following:"
+      },
+      {
+        "ol": [
+          "Create exam.visits_keyed with the same columns as exam.visits, using MergeTree, with a sorting key that lets those queries skip most of the data",
+          "Insert every row from exam.visits"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows in exam.visits_keyed."
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "title": "Question 29",
+    "blocks": [
+      {
+        "p": "Keep a summary table up to date on a schedule instead of on every insert:"
+      },
+      {
+        "ol": [
+          "Create a table exam.country_totals with country (String) and total (Float64), using MergeTree ordered by country",
+          "Create a refreshable materialized view named exam.country_totals_rmv that refreshes every hour and writes to exam.country_totals. It sums cost per country from exam.visits, excluding no_show rows (status = 'no_show')",
+          "Run the first refresh now, and wait for it to finish"
+        ]
+      },
+      {
+        "p": "As your final query, return country and total (rounded to 2 decimal places) from exam.country_totals, ordered by country."
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "title": "Question 30",
+    "blocks": [
+      {
+        "p": "The payload column of exam.events_json holds one JSON document per event, as text, with the fields user, action and value."
+      },
+      {
+        "p": "As your final query, return action, total_value (the sum of value, rounded to 2 decimal places) and events (the number of events) for each action, ordered by action. Read the fields with ClickHouse's JSON functions."
+      }
+    ]
   }
 ]

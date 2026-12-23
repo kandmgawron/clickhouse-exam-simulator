@@ -58,3 +58,29 @@ CREATE TABLE exam.depots (
 INSERT INTO exam.depots
 SELECT toUInt32(number + 1), concat('Depot ', toString(number + 1)), arrayElement(['UK', 'FR', 'DE', 'US', 'IN'], number % 5 + 1)
 FROM numbers(200);
+
+-- Added for the deduplication and JSON questions.
+CREATE TABLE exam.account_changes (
+    account_id UInt32,
+    status String,
+    version UInt32,
+    deleted UInt8
+) ENGINE = MergeTree ORDER BY (account_id, version);
+INSERT INTO exam.account_changes VALUES
+    (1, 'open', 1, 0),
+    (1, 'frozen', 2, 0),
+    (2, 'open', 1, 0),
+    (2, 'open', 2, 1),
+    (3, 'open', 1, 0),
+    (4, 'open', 1, 0),
+    (4, 'closed', 2, 1),
+    (4, 'open', 3, 0);
+CREATE TABLE exam.events_json (
+    event_id UInt32,
+    payload String
+) ENGINE = MergeTree ORDER BY event_id;
+INSERT INTO exam.events_json
+SELECT toUInt32(number + 1),
+       concat('{"user": ', toString(number % 10), ', "action": "', arrayElement(['click', 'view', 'buy'], number % 3 + 1),
+              '", "value": ', toString((number % 7) * 1.5), '}')
+FROM numbers(60);

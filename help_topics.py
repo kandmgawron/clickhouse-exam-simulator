@@ -90,6 +90,11 @@ INSERT INTO db.t FROM INFILE 'orders_part2.tsv' FORMAT TabSeparatedWithNames;
 INSERT INTO db.t FROM INFILE 'orders_part3.parquet' FORMAT Parquet;
 
 The file name is relative to the dataset's data folder. The table must already exist.
+Settings go after the file name, before FORMAT:
+INSERT INTO db.t FROM INFILE 'file.csv' SETTINGS format_csv_delimiter = ';' FORMAT CSVWithNames;
+A column list is allowed too: INSERT INTO db.t (col1, col2) FROM INFILE ...
+Dates in other layouts (such as 31/01/2025) can't be read straight into a Date column: load them as String, then
+INSERT ... SELECT with parseDateTime(col, '%d/%m/%Y') or parseDateTimeBestEffort(col).
 CSVWithNames and TabSeparatedWithNames skip the header row; plain CSV and TabSeparated do not.
 Format names are listed by: SELECT name FROM system.formats WHERE is_input;
 
@@ -347,6 +352,32 @@ Conditional if(cond, a, b)   multiIf(c1, a, c2, b, default)   CASE WHEN c THEN a
 NULL        ifNull(x, d)  coalesce(a, b, ...)  nullIf(a, b)  assumeNotNull(x)
 """, "operator", "conditional", "case", "null", "nulls")
 
+topic("json", "JSON text functions", """
+JSONExtractString(json, 'key')        a String field          JSONExtractInt(json, 'key')     an integer field
+JSONExtractFloat(json, 'key')         a Float64 field         JSONExtractBool(json, 'key')    0 or 1
+JSONExtract(json, 'key', 'Type')      any type, e.g. JSONExtract(j, 'tags', 'Array(String)')
+JSONExtractKeys(json)                 the keys                JSONHas(json, 'key')            whether a key exists
+JSON_VALUE(json, '$.a.b')             path syntax             isValidJSON(json)
+Nested fields: JSONExtractString(json, 'a', 'b') walks a -> b.
+Example: SELECT JSONExtractString(payload, 'action') AS action, count() FROM t GROUP BY action;
+Look any of them up with: help JSONExtractString
+""", "jsonextract", "json functions", "payload")
+
+topic("dedup", "Deduplication and mutations", """
+ReplacingMergeTree([version [, is_deleted]])   keeps one row per sorting key after a merge
+  SELECT ... FINAL                              applies the dedup at read time (is_deleted = 1 rows are hidden)
+  OPTIMIZE TABLE t FINAL;                       forces the merge
+CollapsingMergeTree(sign)                       cancel a row by inserting it again with sign = -1
+VersionedCollapsingMergeTree(sign, version)     same, safe when rows arrive out of order
+OPTIMIZE TABLE t FINAL DEDUPLICATE [BY cols];   removes identical rows in any MergeTree table
+Lightweight delete:  DELETE FROM t WHERE cond;
+Mutations:           ALTER TABLE t UPDATE col = expr WHERE cond;   ALTER TABLE t DELETE WHERE cond;
+                     add SETTINGS mutations_sync = 2 to wait; progress is in system.mutations
+Drop data fast:      ALTER TABLE t DROP PARTITION 'id';
+Insert-level dedup:  setting insert_deduplicate (identical blocks are skipped on replicated tables)
+See also: help mergetree, help alter, help partition
+""", "deduplication", "duplicates", "deduplicate", "replacing", "collapsing")
+
 topic("topics", "Topics", "")  # filled in by overview()
 
 OVERVIEW = """ClickHouse exam terminal help
@@ -361,7 +392,7 @@ Topics: {topics}"""
 # One canonical name per topic for the listing.
 CANONICAL = ["mergetree", "create table", "types", "insert", "infile", "formats", "select", "join", "window",
              "array join", "aggregate", "materialized view", "alter", "ttl", "partition", "index", "projection",
-             "codec", "dictionary", "show", "explain", "system", "optimize", "settings", "functions", "operators"]
+             "codec", "dictionary", "show", "explain", "system", "optimize", "dedup", "json", "settings", "functions", "operators"]
 
 
 def overview() -> str:

@@ -112,5 +112,73 @@
   "19": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'deliveries_import_parquet' ORDER BY position",
     "SELECT count() FROM exam.deliveries_import_parquet"
+  ],
+  "20": [
+    {
+      "final": true,
+      "names": false,
+      "sql": "SELECT count() FROM exam.depots AS c LEFT ANTI JOIN (SELECT DISTINCT depot_id FROM exam.deliveries WHERE fee > {rare_amount}) AS o ON c.depot_id = o.depot_id"
+    }
+  ],
+  "21": [
+    {
+      "final": true,
+      "sql": "SELECT day, round(daily, 2) AS daily_total, round(sum(daily) OVER (ORDER BY day), 2) AS running_total FROM (SELECT delivery_date AS day, sum(fee) AS daily FROM exam.deliveries GROUP BY day) ORDER BY day LIMIT {first_days}"
+    }
+  ],
+  "22": [
+    {
+      "final": true,
+      "sql": "SELECT country, arraySort(groupUniqArray(service)) AS items FROM exam.deliveries GROUP BY country ORDER BY country"
+    }
+  ],
+  "23": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'deliveries_eu' ORDER BY position",
+    "SELECT count(), min(delivery_date), max(delivery_date), round(sum(fee), 2) FROM exam.deliveries_eu"
+  ],
+  "24": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'deliveries_ttl' ORDER BY position",
+    "SELECT engine, partition_key, sorting_key, extract(create_table_query, 'TTL (\\\\w+) ') AS ttl_column, toUInt32OrZero(extract(create_table_query, 'toIntervalMonth\\\\((\\\\d+)\\\\)')) + 12 * toUInt32OrZero(extract(create_table_query, 'toIntervalYear\\\\((\\\\d+)\\\\)')) AS ttl_months FROM system.tables WHERE database = 'exam' AND name = 'deliveries_ttl'",
+    "SELECT count() FROM exam.deliveries_ttl"
+  ],
+  "25": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'deliveries_packed' ORDER BY position",
+    "SELECT name, compression_codec FROM system.columns WHERE database = 'exam' AND table = 'deliveries_packed' ORDER BY position",
+    "SELECT count() FROM exam.deliveries_packed"
+  ],
+  "26": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'accounts' ORDER BY position",
+    "SELECT engine, replaceRegexpOne(sorting_key, '^\\\\((.*)\\\\)$', '\\\\1') AS sorting_key, replaceRegexpOne(engine_full, ' ORDER BY .*', '') AS engine_args FROM system.tables WHERE database = 'exam' AND name = 'accounts'",
+    {
+      "final": true,
+      "require": [
+        "FINAL"
+      ],
+      "sql": "SELECT account_id, status FROM exam.accounts FINAL ORDER BY account_id"
+    }
+  ],
+  "27": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'deliveries_monthly' ORDER BY position",
+    "SELECT engine, partition_key, sorting_key FROM system.tables WHERE database = 'exam' AND name = 'deliveries_monthly'",
+    "SELECT count() FROM exam.deliveries_monthly"
+  ],
+  "28": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'deliveries_keyed' ORDER BY position",
+    "SELECT engine, startsWith(sorting_key, 'depot_id') AS key_starts_with_depot_id, position(sorting_key, 'delivery_date') > 0 AS key_has_delivery_date FROM system.tables WHERE database = 'exam' AND name = 'deliveries_keyed'",
+    "SELECT count() FROM exam.deliveries_keyed"
+  ],
+  "29": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'country_totals' ORDER BY position",
+    "SELECT count() FROM system.view_refreshes WHERE database = 'exam' AND view = 'country_totals_rmv'",
+    {
+      "final": true,
+      "sql": "SELECT country, round(total, 2) AS total FROM exam.country_totals ORDER BY country"
+    }
+  ],
+  "30": [
+    {
+      "final": true,
+      "sql": "SELECT JSONExtractString(payload, 'action') AS action, round(sum(JSONExtractFloat(payload, 'value')), 2) AS total_value, count() AS events FROM exam.events_json GROUP BY action ORDER BY action"
+    }
   ]
 }

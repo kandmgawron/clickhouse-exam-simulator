@@ -58,20 +58,31 @@ def bank_questions(domain: str, params: dict) -> list:
 # Questions that test the same skill with only the file format changed. An exam draws at most one of each group.
 SIMILAR_GROUPS = [{17, 18, 19}]
 def pick_order(domain: str) -> list:
-    """Choose which bank questions appear in this exam, and in what order."""
+    """Choose which bank questions appear in this exam, and in what order.
+    Each of the five exam areas (grading.AREAS) gets at least two questions; the rest are random."""
     ids = [q["id"] for q in bank_questions(domain, {})]
     random.shuffle(ids)
     chosen, used = [], set()
-    for qid in ids:
+    def take(qid: int) -> bool:
         group = next((i for i, g in enumerate(SIMILAR_GROUPS) if qid in g), None)
-        if group is not None and group in used:
-            continue
+        if qid in chosen or (group is not None and group in used):
+            return False
         if group is not None:
             used.add(group)
         chosen.append(qid)
+        return True
+    for area_ids in grading.AREAS.values():
+        taken = 0
+        for qid in (i for i in ids if i in area_ids):
+            if taken == 2:
+                break
+            taken += take(qid)
+    for qid in ids:
         if len(chosen) == EXAM_QUESTIONS:
             break
-    return chosen
+        take(qid)
+    random.shuffle(chosen)
+    return chosen[:EXAM_QUESTIONS]
 def exam_questions(state: dict) -> list:
     """The questions for this attempt, numbered 1..N in the chosen order.
     Each keeps 'src', the bank question it came from, which the checks use."""
@@ -174,9 +185,9 @@ class HttpCH:
             raise ConnError(str(e.reason))
 
 
-    def insert_bytes(self, table: str, fmt: str, data: bytes) -> None:
-        query = urllib.parse.quote(f"INSERT INTO {table} FORMAT {fmt}")
-        req = urllib.request.Request(CH_URL.rstrip("/") + "/?query=" + query, data=data, method="POST")
+    def insert_bytes(self, table: str, fmt: str, data: bytes, cols: str = "", settings: dict | None = None) -> None:
+        params = {"query": f"INSERT INTO {table} {cols} FORMAT {fmt}".replace("  ", " "), **(settings or {})}
+        req = urllib.request.Request(CH_URL.rstrip("/") + "/?" + urllib.parse.urlencode(params), data=data, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=300):
                 return
@@ -239,13 +250,19 @@ def completion_names() -> list[str]:
     return sorted(n for n in names if n)
 
 
-# clickhouse-client syntax: INSERT INTO t FROM INFILE 'file' FORMAT csv
+# clickhouse-client syntax: INSERT INTO t [(cols)] FROM INFILE 'file' [SETTINGS a = b, ...] FORMAT csv
 INFILE_RE = re.compile(
-    r"^\s*INSERT\s+INTO\s+(?P<table>[\w.]+)\s+FROM\s+INFILE\s+'(?P<file>[^']+)'\s+FORMAT\s+(?P<fmt>\w+)\s*$",
+    r"^\s*INSERT\s+INTO\s+(?P<table>[\w.]+)\s*(?P<cols>\([^)]*\))?\s*FROM\s+INFILE\s+'(?P<file>[^']+)'"
+    r"(?:\s+SETTINGS\s+(?P<settings>.+?))?\s+FORMAT\s+(?P<fmt>\w+)\s*$",
     re.I | re.S)
-
-
-def insert_from_file(domain: str, table: str, file_name: str, fmt: str) -> None:
+def parse_settings(text: str | None) -> dict:
+    """`a = 1, b = 'x'` as a dict of strings, for the settings an INFILE insert passes to the server."""
+    out = {}
+    for part in re.findall(r"(\w+)\s*=\s*('(?:[^'\\]|\\.)*'|[^,\s]+)", text or ""):
+        key, value = part
+        out[key] = value[1:-1].replace("\\'", "'") if value.startswith("'") else value
+    return out
+def insert_from_file(domain: str, table: str, file_name: str, fmt: str, cols: str = "", settings: dict | None = None) -> None:
     """Read a bundled file from this dataset's data folder and insert it, as clickhouse-client would."""
     data_dir = (BANK / domain / "data").resolve()
     path = (data_dir / file_name).resolve()
@@ -256,7 +273,7 @@ def insert_from_file(domain: str, table: str, file_name: str, fmt: str) -> None:
     if isinstance(backend_, ChdbCH):
         backend_.insert_file(table, fmt, str(path))
     else:
-        backend_.insert_bytes(table, fmt, path.read_bytes())
+        backend_.insert_bytes(table, fmt, path.read_bytes(), cols, settings)
 
 
 def execute(sql: str, domain: str | None = None) -> dict:
@@ -275,7 +292,8 @@ def execute(sql: str, domain: str | None = None) -> dict:
             continue
         infile = INFILE_RE.match(statement.strip().rstrip(";"))
         if infile:
-            insert_from_file(domain or "shop", infile["table"], infile["file"], infile["fmt"])
+            insert_from_file(domain or "shop", infile["table"], infile["file"], infile["fmt"],
+                             infile["cols"] or "", parse_settings(infile["settings"]))
             elapsed = time.perf_counter() - started
             outputs.append({"text": "", "summary": f"Ok. Elapsed: {elapsed:.3f} sec."})
             continue
@@ -410,6 +428,25 @@ def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = T
         if not advice and [r[0] for r in cand["data"]] != [r[0] for r in ref["data"]]:
             advice.append("The columns are in a different order from the question. Check the column order in your CREATE TABLE.")
         return advice
+    if cand_names == ["name", "compression_codec"]:
+        cand_codec = {row[0]: row[1] for row in cand["data"]}
+        wrong = [r[0] for r in ref["data"] if cand_codec.get(r[0]) != r[1]]
+        return [f"Compression codec of column(s) {', '.join(wrong)} is not what the question asks for. "
+                "Check the codec names, their order and any level."] if wrong else []
+    if len(ref["data"]) == 1 and len(cand["data"]) == 1 and len(ref_names) > 1:
+        # One row of settings or totals: say which ones differ.
+        def label(n: str) -> str:
+            if n.startswith("key_starts_with_"):
+                return f"the ORDER BY key should start with {n[len('key_starts_with_'):]}"
+            if n.startswith("key_has_"):
+                return f"the ORDER BY key should include {n[len('key_has_'):]}"
+            return {"engine": "the table engine", "partition_key": "the partition key", "sorting_key": "the ORDER BY key",
+                    "ttl_column": "the column the TTL is based on", "ttl_months": "the TTL length in months"}.get(n, n)
+        wrong = [label(n) for n, c, r in zip(cand_names, cand["data"][0], ref["data"][0])
+                 if normalise(c) != normalise(r)]
+        if wrong:
+            return ["These differ from what the question asks for: " + "; ".join(wrong) + "."]
+        return []
     cand_rows = [[normalise(v) for v in row] for row in cand["data"]]
     ref_rows = [[normalise(v) for v in row] for row in ref["data"]]
     ordered = "ORDER BY" in ref_sql.upper()
@@ -536,13 +573,19 @@ def grade_exam(state: dict) -> dict:
             "number": q["id"], "title": grading.title_of(q), "saved": number in state["saved"],
             "passed": check["passed"] is True, "graded": check["passed"] is not None,
             "messages": [] if check["passed"] else check["messages"],
-            "topic": tip.get("topic"), "tip": tip.get("tip", ""),
+            "topic": tip.get("topic"), "tip": tip.get("tip", ""), "area": grading.area_of(int(src)),
         })
     graded = [r for r in results if r["graded"]]
     score = sum(r["passed"] for r in graded)
     started = dt.datetime.fromisoformat(state["started"]) if state.get("started") else None
     minutes = round((dt.datetime.now() - started).total_seconds() / 60) if started else None
+    areas: dict[str, list[int]] = {}
+    for r in graded:
+        got = areas.setdefault(r["area"], [0, 0])
+        got[0] += r["passed"]
+        got[1] += 1
     return {"score": score, "total": len(graded), "minutes": minutes, "results": results,
+            "areas": [{"name": n, "score": g[0], "total": g[1]} for n, g in areas.items()],
             "study": grading.study_list(results),
             "submitted_at": dt.datetime.now().strftime("%H:%M:%S")}
 def question_file(q: dict) -> str:
