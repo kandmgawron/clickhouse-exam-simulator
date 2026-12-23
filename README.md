@@ -45,7 +45,7 @@ Help lookups are never saved as your answer.
 
 ## Datasets and retakes
 
-Each attempt uses one of the datasets in `bank/` (currently `shop`, `clinic` and `logistics`). Each one has its own tables and a bank of 30 questions. Each attempt draws 12 of them in random order, the same as the real exam. The bank follows the five areas of the ClickHouse Certified Developer objectives, and every attempt has at least two questions from each: modelling data (engines, types, partitions, TTL, codecs, sorting keys, dictionaries), inserting data (INSERT ... SELECT, CSV, TSV, Parquet, delimiters and date formats), analysing data (joins, window functions, arrays, JSON, aggregates), optimising query performance (materialized views, projections, skipping indexes, refreshable views) and deduplication and mutations (ReplacingMergeTree, CollapsingMergeTree, deletes, updates, dropping partitions). At most one of the three file-loading questions (CSV, TSV, Parquet) is drawn per attempt, so near-identical questions don't appear together. and the data is generated again on every reset.
+Each attempt uses one of the datasets in `bank/` (currently `shop`, `clinic` and `logistics`). Each one has its own tables and a bank of 33 questions. Each attempt draws 12 of them in random order, the same as the real exam. The bank follows the five areas of the ClickHouse Certified Developer objectives, and every attempt has at least two questions from each: modelling data (engines, types, partitions, TTL, codecs, sorting keys, dictionaries), inserting data (INSERT ... SELECT, the file() table function with patterns, CSV, TSV, Parquet, delimiters and date formats), analysing data (joins, window functions, arrays, JSON, aggregates), optimising query performance (materialized views, projections, skipping indexes, refreshable views) and deduplication and mutations (ReplacingMergeTree, CollapsingMergeTree, deletes, updates, dropping partitions). At most one of the three file-loading questions (CSV, TSV, Parquet) is drawn per attempt, so near-identical questions don't appear together. and the data is generated again on every reset.
 
 Every question is independent. It only uses the tables that the setup provides, and it never needs a database, table, view or index created by another question. A question that changes a shared table works on its own copy instead.
 
@@ -84,6 +84,12 @@ Each dataset has bundled files in its `data/` folder: a CSV with a header, a TSV
     INSERT INTO exam.orders_import_parquet FROM INFILE 'orders_part3.parquet' FORMAT Parquet;
 
 The app reads the file and sends it to ClickHouse, so the server doesn't need access to your files. Only files in the current dataset's `data/` folder can be loaded.
+
+## The file() table function
+`SELECT ... FROM file('orders_m*.csv', 'CSVWithNames')` and `DESCRIBE file('orders_part1.csv')` read the dataset's bundled text files (CSV, TSV, JSON lines). A pattern with `*` or `?` reads every matching file in name order. `INSERT INTO t SELECT ... FROM file(...)` transforms data while loading. Parquet files only load with `INSERT ... FROM INFILE`. Type `help file` for the syntax.
+
+## Behaviour checks
+Practice checks and Submit & Score do more than compare tables. For the materialized view questions they insert three test rows into the source table, read what reached your target table, and delete the test rows again. They also check that projections and skipping indexes are built for the rows already in the table.
 
 ## Not covered here
 

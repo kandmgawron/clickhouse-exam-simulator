@@ -10,6 +10,7 @@ Standard library only.
 from __future__ import annotations
 
 import datetime as dt
+import fnmatch
 import json
 import os
 import random
@@ -276,6 +277,39 @@ def insert_from_file(domain: str, table: str, file_name: str, fmt: str, cols: st
         backend_.insert_bytes(table, fmt, path.read_bytes(), cols, settings)
 
 
+# file('name or glob', 'Format'[, 'structure']) reads the dataset's bundled text files, as clickhouse-client's server would.
+FILE_FN_RE = re.compile(r"\bfile\s*\(\s*'(?P<name>[^']+)'\s*(?:,\s*'(?P<fmt>[^']*)'\s*(?:,\s*'(?P<struct>[^']*)'\s*)?)?\)", re.I)
+TEXT_FORMATS = {"csv", "csvwithnames", "csvwithnamesandtypes", "tsv", "tabseparated", "tabseparatedwithnames",
+                "tabseparatedwithnamesandtypes", "tsvwithnames", "tsvwithnamesandtypes", "tsvraw", "jsoneachrow",
+                "jsoncompacteachrow", "custom", "values", "lineasstring", "tskv"}
+EXT_FORMATS = {".csv": "CSV", ".tsv": "TSV", ".txt": "TSV", ".json": "JSONEachRow", ".ndjson": "JSONEachRow", ".jsonl": "JSONEachRow"}
+def expand_files(statement: str, domain: str | None) -> str:
+    """Replace each file(...) call with the file contents passed to the format() function, so the server
+    doesn't need access to your files. Globs (*, ?) read every matching file, in name order."""
+    if not re.search(r"\bfile\s*\(", statement, re.I):
+        return statement
+    data_dir = (BANK / (domain or "shop") / "data").resolve()
+    def one(m: re.Match) -> str:
+        names = sorted(p.name for p in data_dir.iterdir() if p.is_file() and fnmatch.fnmatchcase(p.name, m["name"]))
+        if not names:
+            raise ChError(f"Code: 107. No files match '{m['name']}'. Bundled files for this dataset: "
+                          + ", ".join(sorted(p.name for p in data_dir.iterdir())))
+        parts = []
+        for name in names:
+            fmt = m["fmt"] or EXT_FORMATS.get(Path(name).suffix.lower())
+            if not fmt:
+                raise ChError(f"Code: 36. Cannot determine the format of '{name}'. Pass it as the second argument of file().")
+            if fmt.lower() not in TEXT_FORMATS:
+                raise ChError(f"Code: 36. In this app file() reads text formats only (CSV, TSV, JSONEachRow). "
+                              f"Load '{name}' with INSERT ... FROM INFILE instead.")
+            text = (data_dir / name).read_text(encoding="utf-8")
+            tag = "chdata"
+            while f"${tag}$" in text:
+                tag += "x"
+            structure = f"'{m['struct']}', " if m["struct"] else ""
+            parts.append(f"format({fmt}, {structure}${tag}${text}${tag}$)")
+        return parts[0] if len(parts) == 1 else "(" + " UNION ALL ".join(f"SELECT * FROM {p}" for p in parts) + ")"
+    return FILE_FN_RE.sub(one, statement)
 def execute(sql: str, domain: str | None = None) -> dict:
     """Run every statement like clickhouse-client does: one output per statement."""
     outputs = []
@@ -297,18 +331,19 @@ def execute(sql: str, domain: str | None = None) -> dict:
             elapsed = time.perf_counter() - started
             outputs.append({"text": "", "summary": f"Ok. Elapsed: {elapsed:.3f} sec."})
             continue
+        run_sql = expand_files(statement, domain)
         if returns_rows(statement):
-            text = backend().run(statement, "PrettyCompact")
+            text = backend().run(run_sql, "PrettyCompact")
             # The JSON form reports the exact row count; the table form doesn't reliably.
             try:
-                rows = json.loads(backend().run(statement, "JSONCompact")).get("rows", 0)
+                rows = json.loads(backend().run(run_sql, "JSONCompact")).get("rows", 0)
             except json.JSONDecodeError:
                 rows = max(0, len([ln for ln in text.splitlines() if re.match(r"\s*\d+\. ", ln)]))
             elapsed = time.perf_counter() - started
             outputs.append({"text": text.rstrip("\n"),
                             "summary": f"{rows} row{'' if rows == 1 else 's'} in set. Elapsed: {elapsed:.3f} sec."})
         else:
-            backend().run(statement, None)
+            backend().run(run_sql, None)
             elapsed = time.perf_counter() - started
             outputs.append({"text": "", "summary": f"Ok. Elapsed: {elapsed:.3f} sec."})
     return {"ok": True, "outputs": outputs}
@@ -368,6 +403,10 @@ def normalise(value):
     return round(value, 4) if isinstance(value, float) else value
 
 
+HINTS = {
+    "built": "An index exists but isn't built for the rows already in the table. Use ALTER TABLE ... MATERIALIZE INDEX.",
+    "materialized_rows": "The projection exists but isn't built for the rows already in the table. Use ALTER TABLE ... MATERIALIZE PROJECTION.",
+}
 def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = True) -> list[str]:
     """Return advice for the candidate's result. An empty list means the result matches."""
     cand_names = [c["name"] for c in cand["meta"]]
@@ -437,7 +476,11 @@ def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = T
         # One row of settings or totals: say which ones differ.
         def label(n: str) -> str:
             if n.startswith("key_starts_with_"):
-                return f"the ORDER BY key should start with {n[len('key_starts_with_'):]}"
+                return "the ORDER BY key should start with " + n[len("key_starts_with_"):].replace("_then_", ", then ")
+            if n.startswith("sorted_by_"):
+                return f"the projection should sort by {n[len('sorted_by_'):]}"
+            if n == "name":
+                return "the name"
             if n.startswith("key_has_"):
                 return f"the ORDER BY key should include {n[len('key_has_'):]}"
             return {"engine": "the table engine", "partition_key": "the partition key", "sorting_key": "the ORDER BY key",
@@ -457,12 +500,14 @@ def compare_results(cand: dict, ref: dict, ref_sql: str, compare_names: bool = T
         for i, (c, r) in enumerate(zip(cand_rows, ref_rows)):
             if c != r:
                 j = next(k for k, (x, y) in enumerate(zip(c, r)) if x != y)
-                return [f"Values differ from row {i + 1}, column {cand_names[j]}. Check the logic for that column."]
+                return [HINTS.get(cand_names[j]) or f"Values differ from row {i + 1}, column {cand_names[j]}. Check the logic for that column."]
         return []
     key = lambda row: json.dumps(row, sort_keys=True, default=str)
     if sorted(map(key, cand_rows)) == sorted(map(key, ref_rows)):
         return []
     if len(cand_names) == 1 and len(cand_rows) == 1:
+        if cand_names[0] in HINTS:
+            return [HINTS[cand_names[0]]]
         return ["The number is wrong. Check the filter, the aggregate and the table it reads from."]
     return ["The values are not right. Check the filters, GROUP BY and the expressions for each column."]
 
@@ -473,6 +518,8 @@ def check_label(sql: str) -> str:
         return "Column names and types"
     if "system.tables" in sql:
         return "Table engine and keys"
+    if "system.projection_parts" in sql:
+        return "Projection built for existing rows"
     if "system.projections" in sql:
         return "Projection"
     if "system.data_skipping_indices" in sql:
@@ -490,6 +537,20 @@ def last_query(statements_text: str) -> str | None:
     return rows[-1].strip().rstrip(";") if rows else None
 
 
+def run_probe(probe: dict, ref: bool) -> dict:
+    """Insert test rows, run the probe's SELECT, then always remove the test rows."""
+    fix = to_ref if ref else (lambda x: x)
+    inserts = probe["insert"] if isinstance(probe["insert"], list) else [probe["insert"]]
+    try:
+        for statement in inserts:
+            backend().run(fix(statement), None)
+        return run_json(fix(probe["select"]))
+    finally:
+        for statement in probe.get("cleanup", []):
+            try:
+                backend().run(fix(statement), None)
+            except ChError:
+                pass
 def check_question(domain: str, question: str, params: dict, last_sql: dict) -> dict:
     if not (BANK / domain / "reference.sql").exists():
         return {"ok": True, "passed": None, "messages": ["Practice checks aren't available for this dataset."]}
@@ -498,6 +559,19 @@ def check_question(domain: str, question: str, params: dict, last_sql: dict) -> 
         return {"ok": True, "passed": None,
                 "messages": ["No automatic check for this question. Compare your result with the question yourself."]}
     for entry in entries:
+        if isinstance(entry, dict) and "probe" in entry:
+            # Behaviour check: insert test rows into the source table, read the result, remove the test rows again.
+            try:
+                cand = run_probe(entry["probe"], ref=False)
+                ref = run_probe(entry["probe"], ref=True)
+            except ChError as e:
+                return {"ok": True, "passed": False,
+                        "messages": [f"Inserting new rows into the source table: your view or table failed: {e}"]}
+            advice = compare_results(cand, ref, entry["probe"]["select"])
+            if advice:
+                return {"ok": True, "passed": False,
+                        "messages": ["New rows inserted into the source table don't reach your target table as expected."] + advice}
+            continue
         if isinstance(entry, dict):
             # A final query: compare the candidate's own last query for this question.
             ref_sql = entry["sql"]

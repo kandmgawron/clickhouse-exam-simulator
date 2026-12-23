@@ -2,7 +2,7 @@
 `topic` is the `help` topic to read; `tip` is the thing to remember or improve."""
 from __future__ import annotations
 
-NAMES: dict[int, str] = {1: 'Create a MergeTree table for sensor readings', 2: 'Dictionary', 3: 'Copy rows between tables', 4: 'Load typed data from a string table', 5: 'ReplacingMergeTree upsert', 6: 'CollapsingMergeTree balances', 7: 'Lightweight delete and update on a copy', 8: 'Top N paid rows query', 9: 'Search and weekly count functions', 10: 'Aggregate functions', 11: 'Materialized view with a filter', 12: 'AggregatingMergeTree materialized view', 13: 'Projection', 14: 'Skipping indexes', 15: 'Top N per group', 16: 'SummingMergeTree materialized view', 17: 'Load a CSV file', 18: 'Load a TSV file', 19: 'Load a Parquet file', 20: 'Anti join', 21: 'Running total with a window function', 22: 'Distinct values as an array', 23: 'Load a semicolon CSV with day/month/year dates', 24: 'Partitioning and TTL', 25: 'Compression codecs', 26: 'ReplacingMergeTree with deleted rows', 27: 'Drop a partition', 28: 'Choose a sorting key for a query pattern', 29: 'Refreshable materialized view', 30: 'JSON functions'}
+NAMES: dict[int, str] = {1: 'Create a MergeTree table for sensor readings', 2: 'Dictionary', 3: 'Copy rows between tables', 4: 'Load typed data from a string table', 5: 'ReplacingMergeTree upsert', 6: 'CollapsingMergeTree balances', 7: 'Lightweight delete and update on a copy', 8: 'Top N paid rows query', 9: 'Search and weekly count functions', 10: 'Aggregate functions', 11: 'Materialized view with a filter', 12: 'AggregatingMergeTree materialized view', 13: 'Projection', 14: 'Skipping indexes', 15: 'Top N per group', 16: 'SummingMergeTree materialized view', 17: 'Load a CSV file', 18: 'Load a TSV file', 19: 'Load a Parquet file', 20: 'Anti join', 21: 'Running total with a window function', 22: 'Distinct values as an array', 23: 'Load a semicolon CSV with day/month/year dates', 24: 'Partitioning and TTL', 25: 'Compression codecs', 26: 'ReplacingMergeTree with deleted rows', 27: 'Drop a partition', 28: 'Choose a sorting key for a query pattern', 29: 'Refreshable materialized view', 30: 'JSON functions', 31: 'Sorting key from several queries', 32: 'Compact types from raw text', 33: 'Transform on insert with file() and a pattern'}
 
 TIPS: dict[int, dict[str, str]] = {
     1: {"topic": "mergetree",
@@ -94,6 +94,16 @@ TIPS.update({
     29: {"topic": "materialized view",
          "tip": "CREATE MATERIALIZED VIEW v REFRESH EVERY 1 HOUR TO target AS SELECT ... re-runs the query on a schedule. "
                 "SYSTEM REFRESH VIEW v starts one now and SYSTEM WAIT VIEW v waits for it. system.view_refreshes shows the status."},
+    31: {"topic": "index",
+         "tip": "List the columns the queries filter on, count their distinct values (SELECT uniq(col)), and order the key from the fewest "
+                "distinct values to the most: ORDER BY (service, level, toStartOfHour(ts), ts). The first key columns do the most skipping, "
+                "so a high-cardinality column first makes the index nearly useless."},
+    32: {"topic": "types",
+         "tip": "Look at min and max of each column (SELECT min(toInt64(col)), max(toInt64(col))) to choose the smallest integer type, "
+                "LowCardinality(String) for repeated text, DateTime for timestamps. Convert with toUInt16(col), toDateTime(col) in INSERT ... SELECT."},
+    33: {"topic": "file",
+         "tip": "INSERT INTO t SELECT ... FROM file('pattern*.csv', 'CSVWithNames') reads every matching file in one statement and lets you "
+                "transform columns (here amount_cents / 100) on the way in. DESCRIBE file('...') shows the columns ClickHouse infers first."},
     30: {"topic": "functions",
          "tip": "JSONExtractString(col, 'field') and JSONExtractFloat(col, 'field') read fields from JSON text. Group by the extracted "
                 "alias and sum the numeric field. Look up each function with help JSONExtractString."},
@@ -101,8 +111,8 @@ TIPS.update({
 
 # The five areas of the ClickHouse Certified Developer exam objectives, and the bank questions that practise each.
 AREAS: dict[str, list[int]] = {
-    "Modelling data": [1, 2, 24, 25, 28],
-    "Inserting data": [3, 4, 17, 18, 19, 23],
+    "Modelling data": [1, 2, 24, 25, 28, 31, 32],
+    "Inserting data": [3, 4, 17, 18, 19, 23, 33],
     "Analysing data": [8, 9, 10, 15, 20, 21, 22, 30],
     "Optimising query performance": [11, 12, 13, 14, 16, 29],
     "Deduplication and mutations": [5, 6, 7, 26, 27],

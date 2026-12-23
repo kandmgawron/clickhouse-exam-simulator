@@ -84,3 +84,37 @@ SELECT toUInt32(number + 1),
        concat('{"user": ', toString(number % 10), ', "action": "', arrayElement(['click', 'view', 'buy'], number % 3 + 1),
               '", "value": ', toString((number % 7) * 1.5), '}')
 FROM numbers(60);
+
+-- Added for the sorting key and compact type questions.
+CREATE TABLE exam.web_logs (
+    ts DateTime,
+    service String,
+    level String,
+    user_id UInt32,
+    message String
+) ENGINE = MergeTree ORDER BY ts;
+INSERT INTO exam.web_logs
+SELECT toDateTime('2025-01-01 00:00:00') + number * 17,
+       arrayElement(['api', 'web', 'worker', 'db'], number % 4 + 1),
+       arrayElement(['debug', 'info', 'notice', 'warn', 'error', 'fatal'], intDiv(number, 4) % 6 + 1),
+       toUInt32(rand() % 5000),
+       concat('event ', toString(number))
+FROM numbers(20000);
+CREATE TABLE exam.raw_requests (
+    ts String,
+    method String,
+    path String,
+    status_code String,
+    bytes String,
+    duration_ms String,
+    retries String
+) ENGINE = MergeTree ORDER BY ts;
+INSERT INTO exam.raw_requests
+SELECT toString(toDateTime('2025-03-01 00:00:00') + number * 30),
+       arrayElement(['GET', 'POST', 'PUT', 'DELETE'], number % 4 + 1),
+       concat('/item/', toString(number % 977)),
+       arrayElement(['200', '201', '301', '404', '500'], number % 5 + 1),
+       toString(1000 + (number * 7919) % 1900000),
+       toString((number * 37) % 60000),
+       toString(number % 4)
+FROM numbers(2000);

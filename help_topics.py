@@ -378,6 +378,19 @@ Insert-level dedup:  setting insert_deduplicate (identical blocks are skipped on
 See also: help mergetree, help alter, help partition
 """, "deduplication", "duplicates", "deduplicate", "replacing", "collapsing")
 
+topic("file", "The file() table function", """
+SELECT ... FROM file('name.csv', 'CSVWithNames');                       read a bundled file as a table
+SELECT ... FROM file('orders_m*.csv', 'CSVWithNames');                  a pattern (*, ?) reads every matching file
+file('name', 'Format', 'col1 UInt64, col2 String')                      give the columns instead of inferring them
+DESCRIBE file('name.csv', 'CSVWithNames');                              the columns and types ClickHouse infers
+INSERT INTO db.t SELECT col1, toDate(col2), col3 / 100 FROM file('name.csv', 'CSVWithNames');     transform while loading
+SETTINGS format_csv_delimiter = ';'                                     add at the end of the query for other delimiters
+
+In this app file() reads the dataset's bundled text files (CSV, TSV, JSONEachRow). Parquet needs INSERT ... FROM INFILE.
+On a real server file() also takes paths under user_files, and s3('https://bucket/path/*.csv', ...) reads object storage.
+See also: help infile, help insert
+""", "file()", "table function", "s3", "glob", "describe file")
+
 topic("topics", "Topics", "")  # filled in by overview()
 
 OVERVIEW = """ClickHouse exam terminal help
@@ -390,7 +403,7 @@ OVERVIEW = """ClickHouse exam terminal help
 Topics: {topics}"""
 
 # One canonical name per topic for the listing.
-CANONICAL = ["mergetree", "create table", "types", "insert", "infile", "formats", "select", "join", "window",
+CANONICAL = ["mergetree", "create table", "types", "insert", "infile", "formats", "file", "select", "join", "window",
              "array join", "aggregate", "materialized view", "alter", "ttl", "partition", "index", "projection",
              "codec", "dictionary", "show", "explain", "system", "optimize", "dedup", "json", "settings", "functions", "operators"]
 

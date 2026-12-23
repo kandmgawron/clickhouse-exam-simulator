@@ -67,17 +67,38 @@
   ],
   "11": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'big_visit' ORDER BY position",
-    "SELECT count() FROM exam.big_visit"
+    "SELECT count() FROM exam.big_visit",
+    {
+      "probe": {
+        "insert": "INSERT INTO exam.visits VALUES (900000001, 1, '2030-01-01', 'ZZ', 'zz_probe', 999.5, 'attended'), (900000002, 2, '2030-01-01', 'ZZ', 'zz_probe', 1.0, 'attended'), (900000003, 1, '2030-01-01', 'ZZ', 'zz_probe', 50.0, 'no_show')",
+        "select": "SELECT visit_id FROM exam.big_visit WHERE visit_id >= 900000000 ORDER BY visit_id",
+        "cleanup": [
+          "DELETE FROM exam.visits WHERE visit_id >= 900000000",
+          "DELETE FROM exam.big_visit WHERE visit_id >= 900000000"
+        ]
+      }
+    }
   ],
   "12": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'treatment_stats' ORDER BY position",
+    {
+      "probe": {
+        "insert": "INSERT INTO exam.visits VALUES (900000001, 1, '2030-01-01', 'ZZ', 'zz_probe', 999.5, 'attended'), (900000002, 2, '2030-01-01', 'ZZ', 'zz_probe', 1.0, 'attended'), (900000003, 1, '2030-01-01', 'ZZ', 'zz_probe', 50.0, 'no_show')",
+        "select": "SELECT treatment, uniqMerge(patients) AS uniques, round(sumMerge(revenue), 2) AS revenue FROM exam.treatment_stats WHERE treatment = 'zz_probe' GROUP BY treatment",
+        "cleanup": [
+          "DELETE FROM exam.visits WHERE visit_id >= 900000000",
+          "DELETE FROM exam.treatment_stats WHERE treatment = 'zz_probe'"
+        ]
+      }
+    },
     {
       "final": true,
       "sql": "SELECT treatment, uniqMerge(patients) AS patients, round(sumMerge(revenue), 2) AS revenue FROM exam.treatment_stats GROUP BY treatment ORDER BY treatment"
     }
   ],
   "13": [
-    "SELECT name FROM system.projections WHERE database = 'exam' AND table = 'orders_by_customer' ORDER BY name",
+    "SELECT name, positionCaseInsensitive(query, 'ORDER BY patient_id') > 0 AS sorted_by_patient_id FROM system.projections WHERE database = 'exam' AND table = 'orders_by_customer' ORDER BY name",
+    "SELECT sum(rows) AS materialized_rows FROM system.projection_parts WHERE database = 'exam' AND table = 'orders_by_customer' AND name = 'by_customer' AND active",
     {
       "final": true,
       "sql": "SELECT count() FROM exam.orders_by_customer WHERE patient_id = {cust_id}",
@@ -85,7 +106,7 @@
     }
   ],
   "14": [
-    "SELECT name, type FROM system.data_skipping_indices WHERE database = 'exam' AND table = 'orders_indexed' ORDER BY name"
+    "SELECT name, type, granularity, data_compressed_bytes > 0 AS built FROM system.data_skipping_indices WHERE database = 'exam' AND table = 'orders_indexed' ORDER BY name"
   ],
   "15": [
     {
@@ -95,6 +116,16 @@
   ],
   "16": [
     "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'daily_revenue' ORDER BY position",
+    {
+      "probe": {
+        "insert": "INSERT INTO exam.visits VALUES (900000001, 1, '2030-01-01', 'ZZ', 'zz_probe', 999.5, 'attended'), (900000002, 2, '2030-01-01', 'ZZ', 'zz_probe', 1.0, 'attended'), (900000003, 1, '2030-01-01', 'ZZ', 'zz_probe', 50.0, 'no_show')",
+        "select": "SELECT country, round(sum(revenue), 2) AS revenue FROM exam.daily_revenue WHERE country = 'ZZ' GROUP BY country",
+        "cleanup": [
+          "DELETE FROM exam.visits WHERE visit_id >= 900000000",
+          "DELETE FROM exam.daily_revenue WHERE country = 'ZZ'"
+        ]
+      }
+    },
     {
       "final": true,
       "sql": "SELECT round(sum(revenue), 2) AS total FROM exam.daily_revenue",
@@ -180,5 +211,18 @@
       "final": true,
       "sql": "SELECT JSONExtractString(payload, 'action') AS action, round(sum(JSONExtractFloat(payload, 'value')), 2) AS total_value, count() AS events FROM exam.events_json GROUP BY action ORDER BY action"
     }
+  ],
+  "31": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'web_logs_sorted' ORDER BY position",
+    "SELECT engine, startsWith(sorting_key, 'service, level') AS key_starts_with_service_then_level, position(sorting_key, 'ts') > 0 AS key_has_ts FROM system.tables WHERE database = 'exam' AND name = 'web_logs_sorted'",
+    "SELECT count() FROM exam.web_logs_sorted"
+  ],
+  "32": [
+    "SELECT name, if(type LIKE 'Enum%', 'LowCardinality(String)', type) AS type FROM system.columns WHERE database = 'exam' AND table = 'requests' ORDER BY position",
+    "SELECT count(), sum(bytes), sum(duration_ms), max(status_code), min(ts), sum(retries) FROM exam.requests"
+  ],
+  "33": [
+    "SELECT name, type FROM system.columns WHERE database = 'exam' AND table = 'visits_from_files' ORDER BY position",
+    "SELECT count(), round(sum(cost), 2), min(visit_date), max(visit_date), uniqExact(visit_id) FROM exam.visits_from_files"
   ]
 }

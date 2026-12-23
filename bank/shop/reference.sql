@@ -83,3 +83,9 @@ CREATE MATERIALIZED VIEW exam.country_totals_rmv REFRESH EVERY 1 HOUR TO exam.co
 SYSTEM REFRESH VIEW exam.country_totals_rmv;
 SYSTEM WAIT VIEW exam.country_totals_rmv;
 SELECT JSONExtractString(payload, 'action') AS action, round(sum(JSONExtractFloat(payload, 'value')), 2) AS total_value, count() AS events FROM exam.events_json GROUP BY action ORDER BY action;
+CREATE TABLE exam.web_logs_sorted AS exam.web_logs ENGINE = MergeTree ORDER BY (service, level, toStartOfHour(ts), ts);
+INSERT INTO exam.web_logs_sorted SELECT * FROM exam.web_logs;
+CREATE TABLE exam.requests (ts DateTime, method LowCardinality(String), path String, status_code UInt16, bytes UInt32, duration_ms UInt16, retries UInt8) ENGINE = MergeTree ORDER BY ts;
+INSERT INTO exam.requests SELECT toDateTime(ts), method, path, toUInt16(status_code), toUInt32(bytes), toUInt16(duration_ms), toUInt8(retries) FROM exam.raw_requests;
+CREATE TABLE exam.orders_from_files AS exam.orders;
+INSERT INTO exam.orders_from_files SELECT order_id, customer_id, order_date, country, product, amount_cents / 100, status FROM file('orders_m*.csv', 'CSVWithNames');

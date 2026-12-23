@@ -541,5 +541,64 @@
         "p": "As your final query, return action, total_value (the sum of value, rounded to 2 decimal places) and events (the number of events) for each action, ordered by action. Read the fields with ClickHouse's JSON functions."
       }
     ]
+  },
+  {
+    "id": 31,
+    "title": "Question 31",
+    "blocks": [
+      {
+        "p": "exam.web_logs holds application logs and is sorted by ts only. These are the queries that run most often:"
+      },
+      {
+        "ol": [
+          "WHERE service = 'api' AND level = 'error' AND ts >= '2025-01-10'",
+          "WHERE service = 'web' AND level = 'warn' AND ts >= '2025-01-03', grouped by toStartOfHour(ts)",
+          "WHERE service = 'db' AND ts BETWEEN '2025-01-05' AND '2025-01-06'"
+        ]
+      },
+      {
+        "p": "Create exam.web_logs_sorted with the same columns, using MergeTree with an ORDER BY that suits all three queries. Check how many distinct values each column has before you decide the order. Insert every row from exam.web_logs."
+      },
+      {
+        "p": "As your final query, count the rows in exam.web_logs_sorted."
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "title": "Question 32",
+    "blocks": [
+      {
+        "p": "exam.raw_requests was loaded from a text export, so every column is a String. Complete the following:"
+      },
+      {
+        "ol": [
+          "Look at the values in each column to see what they really are",
+          "Create exam.requests with the same column names, giving each column the smallest type that fits all of its values (repeated text with few distinct values should use the type made for that)",
+          "Copy every row from exam.raw_requests into it, converting each value"
+        ]
+      },
+      {
+        "p": "As your final query, count the rows in exam.requests."
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "title": "Question 33",
+    "blocks": [
+      {
+        "p": "Three monthly files in this dataset's data folder, visits_m01.csv, visits_m02.csv and visits_m03.csv, share the same layout: comma-separated, with a header row. Their amount column, cost_cents, holds whole cents (1999 means 19.99). Complete the following:"
+      },
+      {
+        "ol": [
+          "Create exam.visits_from_files with the same columns as exam.visits",
+          "Load all three files with one INSERT ... SELECT that reads them with the file table function and a name pattern, converting cents to the cost value on the way. Don't load the raw values and fix them afterwards"
+        ]
+      },
+      {
+        "p": "As your final query, show the number of rows, the total cost (rounded to 2 decimal places), and the earliest and latest visit_date in exam.visits_from_files."
+      }
+    ]
   }
 ]
