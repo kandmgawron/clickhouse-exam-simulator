@@ -10,6 +10,7 @@ Standard library only.
 from __future__ import annotations
 
 import datetime as dt
+import difflib
 import fnmatch
 import json
 import os
@@ -557,6 +558,22 @@ def run_probe(probe: dict, ref: bool) -> dict:
                 backend().run(fix(statement), None)
             except ChError:
                 pass
+def missing_name_hint(ref_sql: str, cand: dict) -> list[str]:
+    """When a check found nothing, say whether the table name the question asks for is misspelt."""
+    if cand["data"]:
+        return []
+    m = re.search(r"\b(?:table|name)\s*=\s*'(\w+)'", ref_sql)
+    if not m:
+        return []
+    wanted = m[1]
+    have = [r[0] for r in run_json("SELECT name FROM system.tables WHERE database = 'exam' ORDER BY name")["data"]]
+    if wanted in have:
+        return []
+    close = difflib.get_close_matches(wanted, have, n=2, cutoff=0.6)
+    if close:
+        return [f"There is no table named exam.{wanted}. You have {', '.join('exam.' + c for c in close)}. "
+                "Use the exact name from the question."]
+    return [f"There is no table named exam.{wanted}. Create it with exactly the name in the question."]
 def check_question(domain: str, question: str, params: dict, last_sql: dict) -> dict:
     if not (BANK / domain / "reference.sql").exists():
         return {"ok": True, "passed": None, "messages": ["Practice checks aren't available for this dataset."]}
@@ -598,6 +615,8 @@ def check_question(domain: str, question: str, params: dict, last_sql: dict) -> 
             return {"ok": True, "passed": False, "messages": [f"Your query failed: {e}"]}
         ref = run_json(to_ref(ref_sql))
         advice = compare_results(cand, ref, ref_sql, entry.get("names", True) if isinstance(entry, dict) else True)
+        if advice:
+            advice = missing_name_hint(ref_sql, cand) or advice
         if advice:
             label = check_label(ref_sql)
             return {"ok": True, "passed": False,
