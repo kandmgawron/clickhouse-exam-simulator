@@ -94,12 +94,12 @@ CREATE TABLE exam.web_logs (
     message String
 ) ENGINE = MergeTree ORDER BY ts;
 INSERT INTO exam.web_logs
-SELECT toDateTime('2025-01-01 00:00:00') + number * 17,
+SELECT toDateTime('2025-01-01 00:00:00') + number * 60,
        arrayElement(['api', 'web', 'worker', 'db'], number % 4 + 1),
        arrayElement(['debug', 'info', 'notice', 'warn', 'error', 'fatal'], intDiv(number, 4) % 6 + 1),
        toUInt32(rand() % 5000),
        concat('event ', toString(number))
-FROM numbers(20000);
+FROM numbers(200000);
 CREATE TABLE exam.raw_requests (
     ts String,
     method String,

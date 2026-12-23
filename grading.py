@@ -95,9 +95,9 @@ TIPS.update({
          "tip": "CREATE MATERIALIZED VIEW v REFRESH EVERY 1 HOUR TO target AS SELECT ... re-runs the query on a schedule. "
                 "SYSTEM REFRESH VIEW v starts one now and SYSTEM WAIT VIEW v waits for it. system.view_refreshes shows the status."},
     31: {"topic": "index",
-         "tip": "List the columns the queries filter on, count their distinct values (SELECT uniq(col)), and order the key from the fewest "
-                "distinct values to the most: ORDER BY (service, level, toStartOfHour(ts), ts). The first key columns do the most skipping, "
-                "so a high-cardinality column first makes the index nearly useless."},
+         "tip": "Count the distinct values first (SELECT uniq(service), uniq(level)): service has 4 and level has 6, so service goes first. "
+                "Query 3 filters on service but not level, so only a key that starts with service can skip data for it. "
+                "ORDER BY (service, level, toStartOfHour(ts), ts). A high-cardinality column first makes the key nearly useless."},
     32: {"topic": "types",
          "tip": "Look at min and max of each column (SELECT min(toInt64(col)), max(toInt64(col))) to choose the smallest integer type, "
                 "LowCardinality(String) for repeated text, DateTime for timestamps. Convert with toUInt16(col), toDateTime(col) in INSERT ... SELECT."},
